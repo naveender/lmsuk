@@ -143,16 +143,16 @@
 
         <!-- Decorative Ribbon & Slogan -->
         <div class="student-sidebar-brand-wave">
-            <svg class="brand-wave-svg" viewBox="0 0 260 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <svg class="brand-wave-svg" viewBox="0 0 260 66" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                 <!-- Golden Yellow Wave -->
-                <path d="M0 28C45 28 80 12 140 22C195 31 230 18 260 20V42H0V28Z" fill="#FBDA33" fill-opacity="0.85"/>
+                <path d="M0 44C44 37 92 48 144 41C194 34 228 42 260 39V66H0V44Z" fill="#FBDA33" fill-opacity="0.92"/>
                 <!-- Vibrant Red Wave -->
-                <path d="M0 32C50 32 95 18 160 26C210 33 240 24 260 25V42H0V32Z" fill="#FA2833" fill-opacity="0.9"/>
+                <path d="M0 49C52 43 106 53 162 46C208 40 236 47 260 45V66H0V49Z" fill="#FA2833" fill-opacity="0.94"/>
                 <!-- Vibrant Blue Wave -->
-                <path d="M0 36C60 36 110 24 175 30C225 35 245 28 260 30V42H0V36Z" fill="#2477F9" fill-opacity="0.95"/>
+                <path d="M0 54C60 50 116 58 176 52C218 48 242 53 260 51V66H0V54Z" fill="#2477F9" fill-opacity="0.98"/>
             </svg>
             <div class="brand-slogan-wrap">
-                <span class="brand-slogan-text">Learn &middot; Practice &middot; Grow</span>
+                <span class="brand-slogan-text">Learn <span class="brand-slogan-dot" aria-hidden="true">&middot;</span> Practice <span class="brand-slogan-dot" aria-hidden="true">&middot;</span> Grow</span>
             </div>
         </div>
     </div>
