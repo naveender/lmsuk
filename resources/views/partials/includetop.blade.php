@@ -36,4 +36,4 @@
 
 <!-- BEGIN: Custom CSS-->
 <link rel="stylesheet" href="{{ asset('theme/app-assets/css/style.css') }}">
-<link rel="stylesheet" href="{{ asset('theme/app-assets/css/admin-theme.css') }}">
+<link rel="stylesheet" href="{{ asset('theme/app-assets/css/admin-theme.css') }}?v={{ @filemtime(public_path('theme/app-assets/css/admin-theme.css')) ?: '1' }}">

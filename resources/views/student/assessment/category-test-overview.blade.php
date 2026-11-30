@@ -67,7 +67,7 @@
             display: grid;
             grid-template-columns: repeat(4, minmax(0, 1fr));
             gap: 16px;
-            margin-bottom: 1.35rem;
+            margin-bottom: 1.5rem;
         }
 
         .as-kpi-card {
@@ -79,17 +79,8 @@
             align-items: center;
             gap: 16px;
             box-shadow: 0 3px 14px rgba(15, 23, 42, 0.035);
-            cursor: pointer;
-            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
             text-align: left;
             width: 100%;
-            outline: none !important;
-        }
-
-        .as-kpi-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
-            border-color: #cbd5e1;
         }
 
         .as-kpi-icon {
@@ -159,156 +150,11 @@
             text-overflow: ellipsis;
         }
 
-        /* Toolbar: Filter Pills, Sort & Search */
-        .as-toolbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 14px;
-            flex-wrap: wrap;
-            margin-bottom: 1.35rem;
-        }
-
-        .as-filter-pills {
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-
-        .as-filter-pill {
-            border: 1px solid transparent;
-            background-color: #e8eef7;
-            color: #334155;
-            font-size: 0.84rem;
-            font-weight: 600;
-            padding: 8px 16px;
-            border-radius: 999px;
-            cursor: pointer;
-            transition: all 0.18s ease;
-            outline: none !important;
-            line-height: 1.2;
-        }
-
-        .as-filter-pill:hover {
-            background-color: #dce5f3;
-            color: #0b1f51;
-        }
-
-        .as-filter-pill.active {
-            background: linear-gradient(135deg, #2477F9 0%, #1757C1 100%);
-            color: #ffffff;
-            box-shadow: 0 4px 12px rgba(36, 119, 249, 0.28);
-        }
-
-        .as-toolbar-right {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-
-        .as-sort-group {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .as-sort-label {
-            font-size: 0.86rem;
-            font-weight: 600;
-            color: var(--text-muted, #64748b);
-            margin: 0;
-            white-space: nowrap;
-        }
-
-        .as-select {
-            height: 40px;
-            padding: 6px 34px 6px 14px;
-            background-color: var(--card-bg, #ffffff);
-            border: 1px solid var(--border-color, #dfe7f2);
-            border-radius: 10px;
-            font-size: 0.86rem;
-            font-weight: 600;
-            color: var(--text-primary, #1e293b);
-            cursor: pointer;
-            outline: none;
-            appearance: none;
-            -webkit-appearance: none;
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-            background-repeat: no-repeat;
-            background-position: right 10px center;
-            background-size: 15px 15px;
-            transition: border-color 0.2s ease, box-shadow 0.2s ease;
-        }
-
-        .as-select:hover,
-        .as-select:focus {
-            border-color: #2477F9;
-            box-shadow: 0 0 0 3px rgba(36, 119, 249, 0.12);
-        }
-
-        .as-search-box {
-            position: relative;
-            width: 245px;
-            max-width: 100%;
-        }
-
-        .as-search-icon {
-            position: absolute;
-            left: 13px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: #64748b;
-            pointer-events: none;
-            display: inline-flex;
-        }
-
-        .as-search-input {
-            width: 100%;
-            height: 40px;
-            padding: 8px 32px 8px 36px;
-            background-color: var(--card-bg, #ffffff);
-            border: 1px solid var(--border-color, #dfe7f2);
-            border-radius: 10px;
-            font-size: 0.88rem;
-            color: var(--text-primary, #0b1f51);
-            outline: none;
-            transition: border-color 0.2s ease, box-shadow 0.2s ease;
-        }
-
-        .as-search-input::placeholder {
-            color: #94a3b8;
-        }
-
-        .as-search-input:focus {
-            border-color: #2477F9;
-            box-shadow: 0 0 0 3px rgba(36, 119, 249, 0.12);
-        }
-
-        .as-search-clear {
-            position: absolute;
-            right: 10px;
-            top: 50%;
-            transform: translateY(-50%);
-            background: transparent;
-            border: none;
-            color: #94a3b8;
-            cursor: pointer;
-            padding: 2px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .as-search-clear:hover {
-            color: #ef4444;
-        }
-
         /* Subject Cards Grid */
         .as-subjects-grid {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-auto-rows: 1fr;
             gap: 20px;
             margin-bottom: 1.5rem;
         }
@@ -356,6 +202,12 @@
             align-items: center;
             gap: 14px;
             min-width: 0;
+            flex: 1 1 auto;
+        }
+
+        .as-subj-identity > div:last-child {
+            min-width: 0;
+            flex: 1 1 auto;
         }
 
         .as-subj-avatar {
@@ -391,42 +243,6 @@
             font-size: 0.8rem;
             font-weight: 600;
             color: var(--text-muted, #64748b);
-        }
-
-        /* Status Pills */
-        .as-status-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            padding: 4px 10px;
-            border-radius: 999px;
-            font-size: 0.74rem;
-            font-weight: 700;
-            white-space: nowrap;
-            flex-shrink: 0;
-        }
-
-        .as-status-completed {
-            background-color: #dcfce7;
-            color: #15803d;
-        }
-
-        .as-status-progress {
-            background-color: #dbeafe;
-            color: #1d4ed8;
-        }
-
-        .as-status-pending {
-            background-color: #f1f5f9;
-            color: #64748b;
-        }
-
-        .as-pulse-dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background-color: #2477F9;
-            display: inline-block;
         }
 
         .as-subj-desc {
@@ -671,9 +487,6 @@
             .as-subjects-grid {
                 grid-template-columns: 1fr;
             }
-            .as-search-box {
-                width: 100%;
-            }
         }
 
         @media (max-width: 575.98px) {
@@ -686,8 +499,6 @@
         body.dark-layout .as-kpi-card,
         body.dark-layout .as-subject-card,
         body.dark-layout .as-header-pill-btn,
-        body.dark-layout .as-select,
-        body.dark-layout .as-search-input,
         body.dark-layout .as-empty-card {
             background-color: #1e293b !important;
             border-color: #334155 !important;
@@ -698,9 +509,7 @@
         body.dark-layout .as-subj-title,
         body.dark-layout .as-mini-val,
         body.dark-layout .as-tip-title,
-        body.dark-layout .as-header-pill-btn,
-        body.dark-layout .as-select,
-        body.dark-layout .as-search-input {
+        body.dark-layout .as-header-pill-btn {
             color: #f8fafc !important;
         }
 
@@ -711,7 +520,6 @@
         body.dark-layout .as-mini-lbl,
         body.dark-layout .as-progress-fraction,
         body.dark-layout .as-last-completed,
-        body.dark-layout .as-sort-label,
         body.dark-layout .as-tip-desc {
             color: #94a3b8 !important;
         }
@@ -731,36 +539,6 @@
             border-left-color: #334155;
         }
 
-        body.dark-layout .as-filter-pill {
-            background-color: #1e293b;
-            color: #cbd5e1;
-            border-color: #334155;
-        }
-
-        body.dark-layout .as-filter-pill:hover {
-            background-color: #334155;
-            color: #ffffff;
-        }
-
-        body.dark-layout .as-filter-pill.active {
-            border-color: transparent;
-        }
-
-        body.dark-layout .as-status-completed {
-            background-color: rgba(34, 197, 94, 0.2);
-            color: #86efac;
-        }
-
-        body.dark-layout .as-status-progress {
-            background-color: rgba(36, 119, 249, 0.22);
-            color: #93c5fd;
-        }
-
-        body.dark-layout .as-status-pending {
-            background-color: rgba(148, 163, 184, 0.16);
-            color: #cbd5e1;
-        }
-
         body.dark-layout .as-tip-banner {
             background: linear-gradient(135deg, rgba(37, 99, 235, 0.16) 0%, rgba(30, 41, 59, 0.95) 100%);
             border-color: #334155;
@@ -774,10 +552,6 @@
         body.dark-layout .as-kpi-icon.kpi-soft-blue {
             background-color: rgba(37, 99, 235, 0.22);
             color: #93c5fd;
-        }
-
-        body.dark-layout .as-select {
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
         }
     </style>
 @endpush
@@ -818,7 +592,7 @@
 
                 <!-- Top Row: 4 KPI Summary Cards -->
                 <div class="as-kpi-grid">
-                    <button type="button" class="as-kpi-card" data-kpi-filter="all" title="Show all subjects">
+                    <div class="as-kpi-card">
                         <div class="as-kpi-icon kpi-blue">
                             <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                                 <polygon points="12 2 2 7 12 12 22 7 12 2"/>
@@ -831,9 +605,9 @@
                             <span class="as-kpi-count">{{ $subjectsCount }}</span>
                             <span class="as-kpi-sub">Active curriculum</span>
                         </div>
-                    </button>
+                    </div>
 
-                    <button type="button" class="as-kpi-card" data-kpi-filter="all" title="Show all subjects">
+                    <div class="as-kpi-card">
                         <div class="as-kpi-icon kpi-soft-blue">
                             <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
@@ -847,9 +621,9 @@
                             <span class="as-kpi-count">{{ $allTotalPapers }}</span>
                             <span class="as-kpi-sub">Available to practice</span>
                         </div>
-                    </button>
+                    </div>
 
-                    <button type="button" class="as-kpi-card" data-kpi-filter="completed" title="Filter completed subjects">
+                    <div class="as-kpi-card">
                         <div class="as-kpi-icon kpi-green">
                             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
@@ -861,9 +635,9 @@
                             <span class="as-kpi-count">{{ $allTotalCompleted }}</span>
                             <span class="as-kpi-sub">Completed tests</span>
                         </div>
-                    </button>
+                    </div>
 
-                    <button type="button" class="as-kpi-card" data-kpi-filter="in-progress" title="Filter subjects in progress">
+                    <div class="as-kpi-card">
                         <div class="as-kpi-icon kpi-amber">
                             <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                                 <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
@@ -876,54 +650,6 @@
                             <span class="as-kpi-sub">
                                 {{ $allTotalPaused > 0 ? $allTotalPaused . ' paused in progress' : 'Across all subjects' }}
                             </span>
-                        </div>
-                    </button>
-                </div>
-
-                <!-- Filter Pills, Sort & Search Toolbar -->
-                <div class="as-toolbar">
-                    <div class="as-filter-pills" role="tablist" aria-label="Filter subjects by status">
-                        <button type="button" class="as-filter-pill active" data-filter="all">
-                            All (<span id="count-all">{{ $subjectsCount }}</span>)
-                        </button>
-                        <button type="button" class="as-filter-pill" data-filter="in-progress">
-                            In Progress (<span id="count-progress">0</span>)
-                        </button>
-                        <button type="button" class="as-filter-pill" data-filter="completed">
-                            Completed (<span id="count-completed">0</span>)
-                        </button>
-                        <button type="button" class="as-filter-pill" data-filter="not-started">
-                            Not Started (<span id="count-notstarted">0</span>)
-                        </button>
-                    </div>
-
-                    <div class="as-toolbar-right">
-                        <div class="as-sort-group">
-                            <label for="subjectSortSelect" class="as-sort-label">Sort by:</label>
-                            <select id="subjectSortSelect" class="as-select" aria-label="Sort subjects">
-                                <option value="default">Default Order</option>
-                                <option value="progress_desc">Progress (High to Low)</option>
-                                <option value="tests_desc">Most Tests</option>
-                                <option value="name_asc">Name (A to Z)</option>
-                            </select>
-                        </div>
-
-                        <div class="as-search-box">
-                            <span class="as-search-icon">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                                    <circle cx="11" cy="11" r="8"/>
-                                    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-                                </svg>
-                            </span>
-                            <input type="text"
-                                   id="subjectSearchInput"
-                                   class="as-search-input"
-                                   placeholder="Search subjects..."
-                                   autocomplete="off"
-                                   aria-label="Search subjects">
-                            <button type="button" id="clearSearchBtn" class="as-search-clear d-none" aria-label="Clear search">
-                                <i class="feather icon-x"></i>
-                            </button>
                         </div>
                     </div>
                 </div>
@@ -947,29 +673,9 @@
                             $totalSubjectPapers = $subject->total_papers ?? 0;
                             $progressPercentage = $subject->progress_percentage ?? 0;
                             $topicsCount = $subject->topics_count ?? 0;
-
-                            if ($totalSubjectPapers > 0 && $completedCount >= $totalSubjectPapers) {
-                                $filterStatus = 'completed';
-                                $statusBadgeClass = 'as-status-completed';
-                                $statusText = 'Completed';
-                            } elseif ($completedCount > 0 || $pausedCount > 0) {
-                                $filterStatus = 'in-progress';
-                                $statusBadgeClass = 'as-status-progress';
-                                $statusText = 'In Progress';
-                            } else {
-                                $filterStatus = 'not-started';
-                                $statusBadgeClass = 'as-status-pending';
-                                $statusText = 'Not Started';
-                            }
                         @endphp
 
-                        <div class="as-subject-card subject-col"
-                             data-index="{{ $loop->index }}"
-                             data-title="{{ strtolower($subject->title) }}"
-                             data-desc="{{ strtolower($subject->description ?? '') }}"
-                             data-status="{{ $filterStatus }}"
-                             data-progress="{{ $progressPercentage }}"
-                             data-tests="{{ $totalSubjectPapers }}"
+                        <div class="as-subject-card"
                              style="--subj-color: {{ $theme['color'] }};
                                     --subj-gradient: {{ $theme['gradient'] }};
                                     --subj-soft-bg: {{ $theme['soft_bg'] }};
@@ -977,7 +683,7 @@
                                     --subj-soft-border: {{ $theme['soft_border'] }};">
 
                             <div>
-                                <!-- Top Identity + Status -->
+                                <!-- Top Identity -->
                                 <div class="as-card-top">
                                     <div class="as-subj-identity">
                                         <div class="as-subj-avatar">
@@ -1033,21 +739,12 @@
                                         </div>
 
                                         <div class="min-width-0">
-                                            <h3 class="as-subj-title text-truncate">{{ $subject->title }}</h3>
+                                            <h3 class="as-subj-title text-truncate" title="{{ $subject->title }}">{{ $subject->title }}</h3>
                                             <span class="as-subj-topics-meta">
                                                 {{ $topicsCount }} {{ \Illuminate\Support\Str::plural('Topic', $topicsCount) }}
                                             </span>
                                         </div>
                                     </div>
-
-                                    <span class="as-status-badge {{ $statusBadgeClass }}">
-                                        @if($filterStatus === 'in-progress')
-                                            <span class="as-pulse-dot"></span>
-                                        @elseif($filterStatus === 'completed')
-                                            <i class="feather icon-check-circle"></i>
-                                        @endif
-                                        {{ $statusText }}
-                                    </span>
                                 </div>
 
                                 <p class="as-subj-desc" title="{{ $subject->description }}">
@@ -1113,18 +810,6 @@
                     @endforelse
                 </div>
 
-                <!-- Client-side No Results Box -->
-                <div id="noSearchResultsBox" class="as-empty-card d-none">
-                    <div class="as-empty-icon">
-                        <i class="feather icon-search"></i>
-                    </div>
-                    <h4 class="font-weight-bold mb-1" style="color: var(--text-primary, #0b1f51);">No matching subjects found</h4>
-                    <p class="text-muted mb-2">We couldn't find any subjects matching your search or selected status filter.</p>
-                    <button type="button" id="resetFiltersBtn" class="btn btn-primary btn-sm px-2" style="border-radius: 10px;">
-                        <i class="feather icon-refresh-cw mr-25"></i> Reset Filters
-                    </button>
-                </div>
-
                 <!-- Guidance Callout Strip -->
                 <div class="as-tip-banner">
                     <div class="as-tip-left">
@@ -1146,133 +831,3 @@
         </div>
     </div>
 @endsection
-
-@push('scripts')
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            var grid = document.getElementById('subjectsGrid');
-            var searchInput = document.getElementById('subjectSearchInput');
-            var clearBtn = document.getElementById('clearSearchBtn');
-            var sortSelect = document.getElementById('subjectSortSelect');
-            var filterPills = document.querySelectorAll('.as-filter-pill');
-            var kpiCards = document.querySelectorAll('.as-kpi-card[data-kpi-filter]');
-            var subjectCols = Array.prototype.slice.call(document.querySelectorAll('.subject-col'));
-            var noResultsBox = document.getElementById('noSearchResultsBox');
-            var resetBtn = document.getElementById('resetFiltersBtn');
-
-            var countProgress = 0;
-            var countCompleted = 0;
-            var countNotStarted = 0;
-
-            subjectCols.forEach(function (col) {
-                var status = col.getAttribute('data-status');
-                if (status === 'in-progress') countProgress++;
-                else if (status === 'completed') countCompleted++;
-                else if (status === 'not-started') countNotStarted++;
-            });
-
-            var elProgress = document.getElementById('count-progress');
-            var elCompleted = document.getElementById('count-completed');
-            var elNotStarted = document.getElementById('count-notstarted');
-            if (elProgress) elProgress.textContent = countProgress;
-            if (elCompleted) elCompleted.textContent = countCompleted;
-            if (elNotStarted) elNotStarted.textContent = countNotStarted;
-
-            var currentFilter = 'all';
-
-            function syncActivePill(filterKey) {
-                filterPills.forEach(function (p) {
-                    p.classList.toggle('active', p.getAttribute('data-filter') === filterKey);
-                });
-            }
-
-            function applyFiltersAndSort() {
-                var query = (searchInput ? searchInput.value : '').trim().toLowerCase();
-                var sortBy = sortSelect ? sortSelect.value : 'default';
-
-                if (clearBtn) {
-                    clearBtn.classList.toggle('d-none', query.length === 0);
-                }
-
-                subjectCols.sort(function (a, b) {
-                    if (sortBy === 'progress_desc') {
-                        return parseInt(b.getAttribute('data-progress') || '0', 10) - parseInt(a.getAttribute('data-progress') || '0', 10);
-                    }
-                    if (sortBy === 'tests_desc') {
-                        return parseInt(b.getAttribute('data-tests') || '0', 10) - parseInt(a.getAttribute('data-tests') || '0', 10);
-                    }
-                    if (sortBy === 'name_asc') {
-                        return (a.getAttribute('data-title') || '').localeCompare(b.getAttribute('data-title') || '');
-                    }
-                    return parseInt(a.getAttribute('data-index') || '0', 10) - parseInt(b.getAttribute('data-index') || '0', 10);
-                });
-
-                var visibleCount = 0;
-                subjectCols.forEach(function (col) {
-                    if (grid) grid.appendChild(col);
-
-                    var title = col.getAttribute('data-title') || '';
-                    var desc = col.getAttribute('data-desc') || '';
-                    var status = col.getAttribute('data-status') || '';
-
-                    var matchesQuery = !query || title.indexOf(query) !== -1 || desc.indexOf(query) !== -1;
-                    var matchesFilter = currentFilter === 'all' || status === currentFilter;
-
-                    if (matchesQuery && matchesFilter) {
-                        col.style.display = 'flex';
-                        visibleCount++;
-                    } else {
-                        col.style.display = 'none';
-                    }
-                });
-
-                if (noResultsBox) {
-                    noResultsBox.classList.toggle('d-none', !(visibleCount === 0 && subjectCols.length > 0));
-                }
-            }
-
-            if (searchInput) {
-                searchInput.addEventListener('input', applyFiltersAndSort);
-            }
-
-            if (clearBtn) {
-                clearBtn.addEventListener('click', function () {
-                    searchInput.value = '';
-                    applyFiltersAndSort();
-                    searchInput.focus();
-                });
-            }
-
-            if (sortSelect) {
-                sortSelect.addEventListener('change', applyFiltersAndSort);
-            }
-
-            filterPills.forEach(function (pill) {
-                pill.addEventListener('click', function () {
-                    currentFilter = this.getAttribute('data-filter') || 'all';
-                    syncActivePill(currentFilter);
-                    applyFiltersAndSort();
-                });
-            });
-
-            kpiCards.forEach(function (card) {
-                card.addEventListener('click', function () {
-                    var target = this.getAttribute('data-kpi-filter') || 'all';
-                    currentFilter = (target === currentFilter && target !== 'all') ? 'all' : target;
-                    syncActivePill(currentFilter);
-                    applyFiltersAndSort();
-                });
-            });
-
-            if (resetBtn) {
-                resetBtn.addEventListener('click', function () {
-                    if (searchInput) searchInput.value = '';
-                    if (sortSelect) sortSelect.value = 'default';
-                    currentFilter = 'all';
-                    syncActivePill('all');
-                    applyFiltersAndSort();
-                });
-            }
-        });
-    </script>
-@endpush
