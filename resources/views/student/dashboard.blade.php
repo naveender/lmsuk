@@ -163,7 +163,7 @@
                     </div>
 
                     <!-- 2. Dynamic Active Subject Cards -->
-                    <div class="row">
+                    <div class="student-subject-cards-grid">
                         @forelse($subjectCards as $card)
                             @php
                                 $themeClass = match ($card['theme']) {
@@ -175,59 +175,55 @@
                                     ? 'background: linear-gradient(135deg, #8B5CF6 0%, #6D28D9 60%, #4C1D95 100%);'
                                     : '';
                             @endphp
-                            <div class="col-md-4 col-12">
-                                <div class="subject-banner-card {{ $themeClass }}" @if($customStyle) style="{{ $customStyle }}" @endif>
-                                    <div class="subject-top-row">
-                                        <div class="subject-icon-box">
-                                            @if($card['theme'] === 'english')
-                                                <i class="feather icon-book-open icon-english-color"></i>
-                                            @elseif($card['theme'] === 'vr' || $card['theme'] === 'nvr')
-                                                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="{{ $card['theme'] === 'nvr' ? '#7C3AED' : '#F3A521' }}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                                    <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.04z"></path>
-                                                    <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.04z"></path>
-                                                </svg>
-                                            @else
-                                                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#2477F9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                                    <rect x="4" y="2" width="16" height="20" rx="3"></rect>
-                                                    <line x1="8" y1="6" x2="16" y2="6"></line>
-                                                    <circle cx="8" cy="11" r="1"></circle>
-                                                    <circle cx="12" cy="11" r="1"></circle>
-                                                    <circle cx="16" cy="11" r="1"></circle>
-                                                    <circle cx="8" cy="15" r="1"></circle>
-                                                    <circle cx="12" cy="15" r="1"></circle>
-                                                    <circle cx="16" cy="15" r="1"></circle>
-                                                </svg>
-                                            @endif
-                                        </div>
-                                        <a href="{{ $card['url'] }}" class="subject-arrow-link" title="Open {{ $card['title'] }}">
-                                            <i class="feather icon-chevron-right"></i>
-                                        </a>
+                            <div class="subject-banner-card {{ $themeClass }}" @if($customStyle) style="{{ $customStyle }}" @endif>
+                                <div class="subject-top-row">
+                                    <div class="subject-icon-box">
+                                        @if($card['theme'] === 'english')
+                                            <i class="feather icon-book-open icon-english-color"></i>
+                                        @elseif($card['theme'] === 'vr' || $card['theme'] === 'nvr')
+                                            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="{{ $card['theme'] === 'nvr' ? '#7C3AED' : '#F3A521' }}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.04z"></path>
+                                                <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.04z"></path>
+                                            </svg>
+                                        @else
+                                            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#2477F9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <rect x="4" y="2" width="16" height="20" rx="3"></rect>
+                                                <line x1="8" y1="6" x2="16" y2="6"></line>
+                                                <circle cx="8" cy="11" r="1"></circle>
+                                                <circle cx="12" cy="11" r="1"></circle>
+                                                <circle cx="16" cy="11" r="1"></circle>
+                                                <circle cx="8" cy="15" r="1"></circle>
+                                                <circle cx="12" cy="15" r="1"></circle>
+                                                <circle cx="16" cy="15" r="1"></circle>
+                                            </svg>
+                                        @endif
                                     </div>
-
-                                    <h3 class="subject-card-title">{{ $card['title'] }}</h3>
-                                    <p class="subject-card-subtitle" title="{{ $card['subtitle'] }}">{{ $card['subtitle'] }}</p>
-
-                                    <a href="{{ $card['url'] }}" class="btn-subject-start" @if($card['theme'] === 'nvr') style="color: #6D28D9 !important;" @endif>
-                                        <span>Start Learning</span>
-                                        <i class="feather icon-arrow-right"></i>
+                                    <a href="{{ $card['url'] }}" class="subject-arrow-link" title="Open {{ $card['title'] }}">
+                                        <i class="feather icon-chevron-right"></i>
                                     </a>
+                                </div>
 
-                                    <div class="subject-progress-section">
-                                        <div class="subject-progress-labels">
-                                            <span>Progress</span>
-                                            <span>{{ $card['progress'] }}%</span>
-                                        </div>
-                                        <div class="subject-progress-track">
-                                            <div class="subject-progress-fill" style="width: {{ $card['progress'] }}%;"></div>
-                                        </div>
+                                <h3 class="subject-card-title" title="{{ $card['title'] }}">{{ $card['title'] }}</h3>
+                                <p class="subject-card-subtitle" title="{{ $card['subtitle'] }}">{{ $card['subtitle'] }}</p>
+
+                                <a href="{{ $card['url'] }}" class="btn-subject-start" @if($card['theme'] === 'nvr') style="color: #6D28D9 !important;" @endif>
+                                    <span>Start Learning</span>
+                                    <i class="feather icon-arrow-right"></i>
+                                </a>
+
+                                <div class="subject-progress-section">
+                                    <div class="subject-progress-labels">
+                                        <span>Progress</span>
+                                        <span>{{ $card['progress'] }}%</span>
+                                    </div>
+                                    <div class="subject-progress-track">
+                                        <div class="subject-progress-fill" style="width: {{ $card['progress'] }}%;"></div>
                                     </div>
                                 </div>
                             </div>
                         @empty
-                            <div class="col-12">
-                                <div class="student-card-white text-center py-3 mb-2">
-                                    <p class="text-muted mb-0">No active subjects have been assigned yet.</p>
-                                </div>
+                            <div class="student-card-white text-center py-3 mb-2 student-subject-empty">
+                                <p class="text-muted mb-0">No active subjects have been assigned yet.</p>
                             </div>
                         @endforelse
                     </div>
