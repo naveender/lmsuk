@@ -714,27 +714,45 @@ body.sidebar-collapsed .main-menu.modern-sidebar {
 
 /* Sidebar Header Brand */
 .modern-sidebar .sidebar-header {
-    height: 72px;
-    padding: 0 16px;
+    height: 76px;
+    padding: 12px 14px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    gap: 10px;
+    background: rgba(4, 21, 56, 0.35);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     flex-shrink: 0;
 }
 
 .modern-sidebar .sidebar-logo-link {
     display: flex;
     align-items: center;
+    justify-content: center;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 48px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: #FFFFFF;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.22);
     text-decoration: none;
     overflow: hidden;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.modern-sidebar .sidebar-logo-link:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 5px 16px rgba(0, 0, 0, 0.28);
 }
 
 .modern-sidebar .logo-full {
-    height: 42px;
-    max-width: 190px;
+    height: 36px;
+    max-width: 100%;
+    width: auto;
     object-fit: contain;
-    filter: brightness(1.1);
+    filter: none;
 }
 
 .modern-sidebar .sidebar-toggle-btn {
@@ -747,6 +765,7 @@ body.sidebar-collapsed .main-menu.modern-sidebar {
     display: flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
     cursor: pointer;
     transition: all 0.2s ease;
     padding: 0;
@@ -976,6 +995,7 @@ body.sidebar-collapsed .main-menu.modern-sidebar {
 }
 
 /* Hide text in collapsed mode */
+body.sidebar-collapsed .modern-sidebar:not(.student-sidebar) .sidebar-logo-link,
 body.sidebar-collapsed .modern-sidebar .logo-full,
 body.sidebar-collapsed .modern-sidebar .sidebar-search-box,
 body.sidebar-collapsed .modern-sidebar .menu-text,
@@ -984,6 +1004,11 @@ body.sidebar-collapsed .modern-sidebar .submenu-items,
 body.sidebar-collapsed .modern-sidebar .profile-info,
 body.sidebar-collapsed .modern-sidebar .profile-more-icon {
     display: none !important;
+}
+
+body.sidebar-collapsed .modern-sidebar:not(.student-sidebar) .sidebar-header {
+    justify-content: center;
+    padding: 12px;
 }
 
 body.sidebar-collapsed .modern-sidebar .menu-link {
@@ -3059,22 +3084,40 @@ body.student-theme-active .main-menu.student-sidebar {
 }
 
 /* Sidebar Header & Brand Logo */
-.student-sidebar-header {
-    height: 86px;
-    padding: 14px 16px;
+.student-sidebar .student-sidebar-header {
+    height: auto;
+    min-height: 92px;
+    padding: 12px 14px;
     display: flex;
     align-items: center;
     justify-content: center;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    gap: 0;
+    background: rgba(4, 21, 56, 0.35);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     flex-shrink: 0;
 }
 
+.student-sidebar .sidebar-logo-link {
+    width: 100%;
+    min-height: 68px;
+    padding: 8px 16px;
+    border-radius: 14px;
+    background: #FFFFFF;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    box-shadow: 0 4px 14px rgba(3, 16, 44, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.student-sidebar .sidebar-logo-link:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(3, 16, 44, 0.35);
+}
+
 .student-logo-img {
-    max-height: 58px;
-    max-width: 170px;
+    max-height: 54px;
+    max-width: 100%;
     width: auto;
     object-fit: contain;
-    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
+    filter: none;
 }
 
 /* Sidebar Menu List */
