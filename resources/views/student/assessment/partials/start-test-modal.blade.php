@@ -190,8 +190,18 @@
                         <!-- Right Column: Before You Start + Important Note -->
                         <div class="col-lg-5 col-12 d-flex flex-column">
                             <!-- Before You Start Card -->
-                            <div class="start-panel-card flex-grow-1 mb-3">
-                                <h4 class="start-panel-heading mb-3">Before You Start</h4>
+                            <div class="start-panel-card flex-grow-1 mb-3" id="before-start-card">
+                                <div class="before-start-header d-flex flex-wrap justify-content-between align-items-center mb-3">
+                                    <h4 class="start-panel-heading mb-0">Before You Start</h4>
+
+                                    <label class="checklist-select-all-pill mb-0" for="before-start-select-all">
+                                        <input type="checkbox" id="before-start-select-all" class="checklist-checkbox start-select-all-check">
+                                        <span class="checklist-custom-box">
+                                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                        </span>
+                                        <span class="checklist-select-all-text">Select All</span>
+                                    </label>
+                                </div>
 
                                 <div class="before-start-checklist">
                                     <label class="checklist-pill-row mb-2">
@@ -249,6 +259,17 @@
                                         </span>
                                         <span class="checklist-item-text">Check that you understand the rules.</span>
                                     </label>
+                                </div>
+
+                                <div id="before-start-error" class="before-start-error-alert d-none mt-3" role="alert" aria-live="polite">
+                                    <span class="before-start-error-icon" aria-hidden="true">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                            <circle cx="12" cy="12" r="10"/>
+                                            <line x1="12" y1="8" x2="12" y2="12"/>
+                                            <line x1="12" y1="16" x2="12.01" y2="16"/>
+                                        </svg>
+                                    </span>
+                                    <span id="before-start-error-text">Please check all items above before starting the test.</span>
                                 </div>
                             </div>
 
@@ -556,6 +577,48 @@
     }
 
     /* Before You Start Interactive Checklist */
+    .before-start-header {
+        gap: 10px;
+    }
+
+    .checklist-select-all-pill {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        background-color: #f4f7fe;
+        border: 1px solid #dbeafe;
+        border-radius: 8px;
+        padding: 6px 12px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        user-select: none;
+    }
+
+    .checklist-select-all-pill:hover {
+        background-color: #ebf2ff;
+        border-color: #bfdbfe;
+    }
+
+    .checklist-select-all-pill.is-checked {
+        background-color: #eff6ff;
+        border-color: #93c5fd;
+    }
+
+    .checklist-select-all-pill .checklist-custom-box {
+        margin-right: 8px;
+    }
+
+    .checklist-select-all-text {
+        color: #1e293b;
+        font-size: 0.82rem;
+        font-weight: 700;
+        line-height: 1.2;
+    }
+
+    .checklist-select-all-pill.is-checked .checklist-select-all-text {
+        color: #1d4ed8;
+    }
+
     .checklist-pill-row {
         position: relative;
         display: flex;
@@ -637,6 +700,48 @@
         font-size: 0.87rem;
         font-weight: 500;
         line-height: 1.35;
+    }
+
+    .checklist-pill-row.is-invalid-check,
+    .checklist-pill-row.is-invalid-check:hover {
+        background-color: #fef2f2;
+        border-color: #fca5a5;
+    }
+
+    .checklist-pill-row.is-invalid-check .checklist-custom-box {
+        border-color: #ef4444;
+    }
+
+    .before-start-error-alert {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        background-color: #fef2f2;
+        border: 1px solid #fecaca;
+        border-radius: 10px;
+        padding: 10px 12px;
+        color: #b91c1c;
+        font-size: 0.82rem;
+        font-weight: 600;
+        line-height: 1.35;
+    }
+
+    .before-start-error-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        color: #dc2626;
+    }
+
+    @keyframes beforeStartShake {
+        0%, 100% { transform: translateX(0); }
+        20%, 60% { transform: translateX(-4px); }
+        40%, 80% { transform: translateX(4px); }
+    }
+
+    .before-start-error-alert.is-shaking {
+        animation: beforeStartShake 0.32s ease;
     }
 
     /* Important Note Card */
@@ -837,6 +942,49 @@
         color: #e2e8f0;
     }
 
+    .dark-layout .checklist-select-all-pill {
+        background-color: #0f172a;
+        border-color: #334155;
+    }
+
+    .dark-layout .checklist-select-all-pill:hover {
+        background-color: #172554;
+        border-color: #1e40af;
+    }
+
+    .dark-layout .checklist-select-all-pill.is-checked {
+        background-color: rgba(37, 99, 235, 0.18);
+        border-color: #2563eb;
+    }
+
+    .dark-layout .checklist-select-all-text {
+        color: #e2e8f0;
+    }
+
+    .dark-layout .checklist-select-all-pill.is-checked .checklist-select-all-text {
+        color: #93c5fd;
+    }
+
+    .dark-layout .checklist-pill-row.is-invalid-check,
+    .dark-layout .checklist-pill-row.is-invalid-check:hover {
+        background-color: rgba(239, 68, 68, 0.14);
+        border-color: rgba(248, 113, 113, 0.55);
+    }
+
+    .dark-layout .checklist-pill-row.is-invalid-check .checklist-custom-box {
+        border-color: #f87171;
+    }
+
+    .dark-layout .before-start-error-alert {
+        background-color: rgba(239, 68, 68, 0.14);
+        border-color: rgba(248, 113, 113, 0.45);
+        color: #fca5a5;
+    }
+
+    .dark-layout .before-start-error-icon {
+        color: #f87171;
+    }
+
     .dark-layout .important-note-card {
         background-color: rgba(225, 29, 72, 0.12);
         border-color: rgba(225, 29, 72, 0.3);
@@ -858,9 +1006,102 @@
 @push('scripts')
 <script>
     $(document).ready(function () {
-        // Toggle interactive checklist row highlight
+        function syncSelectAllState() {
+            var $checks = $('.start-readiness-check');
+            var allChecked = $checks.length > 0 && $checks.filter(':checked').length === $checks.length;
+
+            $('#before-start-select-all')
+                .prop('checked', allChecked)
+                .closest('.checklist-select-all-pill')
+                .toggleClass('is-checked', allChecked);
+
+            if (allChecked) {
+                $('#before-start-error').addClass('d-none').removeClass('is-shaking');
+                $checks.closest('.checklist-pill-row').removeClass('is-invalid-check');
+            }
+        }
+
+        function resetBeforeStartChecklist() {
+            $('.start-readiness-check')
+                .prop('checked', false)
+                .closest('.checklist-pill-row')
+                .removeClass('is-checked is-invalid-check');
+
+            $('#before-start-select-all')
+                .prop('checked', false)
+                .closest('.checklist-select-all-pill')
+                .removeClass('is-checked');
+
+            $('#before-start-error')
+                .addClass('d-none')
+                .removeClass('is-shaking');
+        }
+
+        // Toggle interactive checklist row highlight & sync Select All
         $(document).on('change', '.start-readiness-check', function () {
-            $(this).closest('.checklist-pill-row').toggleClass('is-checked', $(this).is(':checked'));
+            var isChecked = $(this).is(':checked');
+            var $row = $(this).closest('.checklist-pill-row');
+            $row.toggleClass('is-checked', isChecked);
+            if (isChecked) {
+                $row.removeClass('is-invalid-check');
+            }
+            syncSelectAllState();
+        });
+
+        // Toggle all readiness checkboxes via Select All
+        $(document).on('change', '#before-start-select-all', function () {
+            var isChecked = $(this).is(':checked');
+            $(this).closest('.checklist-select-all-pill').toggleClass('is-checked', isChecked);
+
+            $('.start-readiness-check').each(function () {
+                $(this).prop('checked', isChecked);
+                var $row = $(this).closest('.checklist-pill-row');
+                $row.toggleClass('is-checked', isChecked);
+                if (isChecked) {
+                    $row.removeClass('is-invalid-check');
+                }
+            });
+
+            if (isChecked) {
+                $('#before-start-error').addClass('d-none').removeClass('is-shaking');
+            }
+        });
+
+        // Validate all Before You Start checkboxes before submitting Start Test
+        $(document).on('submit', '#modal-start-form', function (e) {
+            var $checks = $('.start-readiness-check');
+            var $unchecked = $checks.filter(':not(:checked)');
+
+            if ($unchecked.length > 0) {
+                e.preventDefault();
+                e.stopPropagation();
+
+                $checks.each(function () {
+                    var isItemChecked = $(this).is(':checked');
+                    $(this).closest('.checklist-pill-row').toggleClass('is-invalid-check', !isItemChecked);
+                });
+
+                var $errorBox = $('#before-start-error');
+                $errorBox.removeClass('d-none').removeClass('is-shaking');
+                if ($errorBox.length) {
+                    void $errorBox[0].offsetWidth;
+                    $errorBox.addClass('is-shaking');
+                }
+
+                var cardEl = document.getElementById('before-start-card');
+                if (cardEl && typeof cardEl.scrollIntoView === 'function') {
+                    cardEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+
+                return false;
+            }
+
+            $('#before-start-error').addClass('d-none').removeClass('is-shaking');
+            $checks.closest('.checklist-pill-row').removeClass('is-invalid-check');
+        });
+
+        $('#instructionsModal').on('hidden.bs.modal', function () {
+            resetBeforeStartChecklist();
         });
 
         // Subject-specific header icon SVG generator
@@ -939,7 +1180,7 @@
             }
 
             // Reset readiness checkboxes cleanly for each new modal open
-            $('.start-readiness-check').prop('checked', false).closest('.checklist-pill-row').removeClass('is-checked');
+            resetBeforeStartChecklist();
 
             // Show the modal
             $('#instructionsModal').modal('show');

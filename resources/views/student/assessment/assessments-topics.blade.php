@@ -1209,7 +1209,7 @@
                 </div>
 
                 <!-- Bottom Guidance Banner -->
-                <div class="tp-tip-banner">
+                {{-- <div class="tp-tip-banner">
                     <div class="tp-tip-left">
                         <span class="tp-tip-icon">
                             <i class="feather icon-crosshair font-medium-3"></i>
@@ -1223,7 +1223,7 @@
                         <span>View Focus Areas</span>
                         <span aria-hidden="true">&rarr;</span>
                     </a>
-                </div>
+                </div> --}}
 
             </div>
         </div>
