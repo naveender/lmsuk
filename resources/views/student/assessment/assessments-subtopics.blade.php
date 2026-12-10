@@ -1180,10 +1180,7 @@
                             <i class="feather icon-arrow-left"></i>
                             <span>Back to Topics</span>
                         </a>
-                        <a href="{{ route('student.focusareas') }}" class="st-header-pill-btn">
-                            <i class="feather icon-crosshair text-danger"></i>
-                            <span>Focus Areas</span>
-                        </a>
+                       
                     </div>
                 </div>
 
@@ -1853,7 +1850,7 @@
                                                     <td class="text-right">
                                                         @if($attempt->status === 'completed')
                                                             <a href="{{ route('student.attempts.result', $attempt->id) }}" class="st-btn-outline">
-                                                                <span>View Result</span>
+                                                                <span>Review</span>
                                                                 <i class="feather icon-arrow-right"></i>
                                                             </a>
                                                         @else
@@ -1895,22 +1892,7 @@
 
                 </div>
 
-                <!-- Bottom Guidance Banner -->
-                <div class="st-tip-banner">
-                    <div class="st-tip-left">
-                        <span class="st-tip-icon">
-                            <i class="feather icon-trending-up font-medium-3"></i>
-                        </span>
-                        <div>
-                            <h4 class="st-tip-title">Track your topic mastery over time</h4>
-                            <p class="st-tip-desc">Check Focus Areas after completing tests to see whether {{ $topic->name }} is Strong, Developing, or Needs Focus.</p>
-                        </div>
-                    </div>
-                    <a href="{{ route('student.focusareas') }}" class="st-tip-link">
-                        <span>View Focus Areas</span>
-                        <span aria-hidden="true">&rarr;</span>
-                    </a>
-                </div>
+               
 
             </div>
         </div>
