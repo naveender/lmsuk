@@ -1850,7 +1850,7 @@
                                                     <td class="text-right">
                                                         @if($attempt->status === 'completed')
                                                             <a href="{{ route('student.attempts.result', $attempt->id) }}" class="st-btn-outline">
-                                                                <span>View Result</span>
+                                                                <span>Review</span>
                                                                 <i class="feather icon-arrow-right"></i>
                                                             </a>
                                                         @else
