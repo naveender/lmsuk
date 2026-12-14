@@ -2,21 +2,30 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\ManagesUserLifecycle;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class UsersController extends Controller
 {
+    use ManagesUserLifecycle;
+
     public function index(Request $request)
     {
-        $query = User::with(['studentDetail.parent', 'parentDetail']);
+        $query = $this->buildUserLifecycleQuery(
+            null,
+            $request->input('status'),
+            ['studentDetail.parent', 'parentDetail']
+        );
 
         if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function($q) use ($search) {
+            $search = trim($request->search);
+            $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('username', 'like', "%{$search}%")
                   ->orWhere('email', 'like', "%{$search}%");
             });
         }
@@ -29,8 +38,9 @@ class UsersController extends Controller
             $query->whereDate('created_at', $request->date);
         }
 
+        $trashedCount = User::onlyTrashed()->count();
         $users = $query->latest()->paginate(20);
-        return view('admin.users.index', compact('users'));
+        return view('admin.users.index', compact('users', 'trashedCount'));
     }
 
     public function create()
@@ -45,7 +55,8 @@ class UsersController extends Controller
             'username' => 'required|string|max:255|unique:users',
             'email' => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:8',
-            'role' => 'required|in:admin,student,parent,tutor'
+            'role' => 'required|in:admin,student,parent,tutor',
+            'is_active' => 'nullable|boolean',
         ]);
 
         User::create([
@@ -54,6 +65,7 @@ class UsersController extends Controller
             'email' => $request->email,
             'password' => Hash::make($request->password),
             'role' => $request->role,
+            'is_active' => $request->has('is_active') ? $request->boolean('is_active') : true,
         ]);
 
         return redirect()->route('admin.users.index')->with('success', 'User created successfully.');
@@ -84,14 +96,20 @@ class UsersController extends Controller
             'name' => 'required|string|max:255',
             'username' => 'required|string|max:255|unique:users,username,'.$user->id,
             'email' => 'required|string|email|max:255|unique:users,email,'.$user->id,
-            'role' => 'required|in:admin,student,parent,tutor'
+            'role' => 'required|in:admin,student,parent,tutor',
+            'is_active' => 'nullable|boolean',
         ]);
+
+        if ($this->isSelfAccount($user) && $request->has('is_active') && ! $request->boolean('is_active')) {
+            return redirect()->back()->withInput()->with('error', 'You cannot deactivate your own account.');
+        }
 
         $user->update([
             'name' => $request->name,
             'username' => $request->username,
             'email' => $request->email,
             'role' => $request->role,
+            'is_active' => $request->has('is_active') ? $request->boolean('is_active') : $user->isActive(),
         ]);
 
         if ($request->filled('password')) {
@@ -107,23 +125,61 @@ class UsersController extends Controller
     {
         $targetUser = $user instanceof User ? $user : User::findOrFail($user);
 
-        DB::transaction(function () use ($targetUser) {
-            if ($targetUser->studentDetail) {
-                $targetUser->studentDetail->delete();
-            }
-            if ($targetUser->parentDetail) {
-                $targetUser->parentDetail->delete();
-            }
-            $targetUser->delete();
-        });
-
-        if (request()->ajax() || request()->wantsJson()) {
-            return response()->json([
-                'success' => true,
-                'message' => 'User soft-deleted successfully.'
-            ]);
+        if ($this->isSelfAccount($targetUser)) {
+            return $this->respondUserAction(request(), false, 'You cannot delete your own account.', 'admin.users.index', 422);
         }
 
-        return redirect()->route('admin.users.index')->with('success', 'User soft-deleted successfully.');
+        DB::transaction(function () use ($targetUser) {
+            $this->softDeleteUserRecord($targetUser);
+        });
+
+        return $this->respondUserAction(request(), true, 'User soft-deleted successfully.', 'admin.users.index');
+    }
+
+    public function toggleStatus(Request $request, User $user)
+    {
+        if ($this->isSelfAccount($user) && $user->isActive()) {
+            return $this->respondUserAction($request, false, 'You cannot deactivate your own account.', null, 422);
+        }
+
+        $user->is_active = ! $user->isActive();
+        $user->save();
+
+        $statusLabel = $user->is_active ? 'activated' : 'deactivated';
+
+        return $this->respondUserAction(
+            $request,
+            true,
+            "User \"{$user->name}\" {$statusLabel} successfully.",
+            null,
+            200,
+            ['is_active' => $user->is_active]
+        );
+    }
+
+    public function restore(Request $request, $id)
+    {
+        $targetUser = User::onlyTrashed()->findOrFail($id);
+
+        DB::transaction(function () use ($targetUser) {
+            $this->restoreUserRecord($targetUser);
+        });
+
+        return $this->respondUserAction($request, true, "User \"{$targetUser->name}\" restored successfully.");
+    }
+
+    public function bulkDestroy(Request $request)
+    {
+        return $this->executeBulkSoftDelete($request, null, 'admin.users.index', 'user', 'users');
+    }
+
+    public function bulkStatus(Request $request)
+    {
+        return $this->executeBulkStatusUpdate($request, null, 'admin.users.index', 'user', 'users');
+    }
+
+    public function bulkRestore(Request $request)
+    {
+        return $this->executeBulkRestore($request, null, 'admin.users.index', 'user', 'users');
     }
 }

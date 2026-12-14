@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\ManagesUserLifecycle;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\User;
@@ -13,9 +14,15 @@ use Illuminate\Support\Facades\DB;
 
 class ParentController extends Controller
 {
+    use ManagesUserLifecycle;
+
     public function index(Request $request)
     {
-        $query = User::where('role', 'parent')->with(['parentDetail', 'children.user']);
+        $query = $this->buildUserLifecycleQuery(
+            'parent',
+            $request->input('status'),
+            ['parentDetail', 'children.user']
+        );
 
         if ($request->filled('search')) {
             $search = $request->search;
@@ -32,8 +39,9 @@ class ParentController extends Controller
             $query->whereDate('created_at', $request->date);
         }
 
+        $trashedCount = User::onlyTrashed()->where('role', 'parent')->count();
         $parents = $query->latest()->paginate(20);
-        return view('admin.parents.index', compact('parents'));
+        return view('admin.parents.index', compact('parents', 'trashedCount'));
     }
 
     public function create()
@@ -53,6 +61,7 @@ class ParentController extends Controller
             'alternate_phone' => 'nullable|string|max:255',
             'emergency_contact' => 'nullable|string|max:255',
             'address' => 'nullable|string',
+            'is_active' => 'nullable|boolean',
         ]);
 
         DB::transaction(function () use ($request) {
@@ -62,6 +71,7 @@ class ParentController extends Controller
                 'email' => $request->email,
                 'password' => Hash::make($request->password),
                 'role' => 'parent',
+                'is_active' => $request->has('is_active') ? $request->boolean('is_active') : true,
             ]);
 
             $user->parentDetail()->create([
@@ -125,6 +135,7 @@ class ParentController extends Controller
             'alternate_phone' => 'nullable|string|max:255',
             'emergency_contact' => 'nullable|string|max:255',
             'address' => 'nullable|string',
+            'is_active' => 'nullable|boolean',
         ]);
 
         DB::transaction(function () use ($request, $parent) {
@@ -132,6 +143,7 @@ class ParentController extends Controller
                 'name' => $request->name,
                 'username' => $request->username,
                 'email' => $request->email,
+                'is_active' => $request->has('is_active') ? $request->boolean('is_active') : $parent->isActive(),
             ]);
 
             if ($request->filled('password')) {
@@ -210,21 +222,66 @@ class ParentController extends Controller
             abort(404);
         }
 
-        // Unlink all children before deleting
-        StudentDetail::where('parent_id', $parent->id)->update(['parent_id' => null]);
+        DB::transaction(function () use ($parent) {
+            // Unlink all children before soft-deleting
+            StudentDetail::where('parent_id', $parent->id)->update(['parent_id' => null]);
+            $this->softDeleteUserRecord($parent);
+        });
 
-        if ($parent->parentDetail) {
-            $parent->parentDetail->delete();
+        return $this->respondUserAction(request(), true, 'Parent soft-deleted successfully.', 'admin.parents.index');
+    }
+
+    public function toggleStatus(Request $request, User $parent)
+    {
+        if ($parent->role !== 'parent') {
+            abort(404);
         }
-        $parent->delete();
 
-        if (request()->ajax() || request()->wantsJson()) {
-            return response()->json([
-                'success' => true,
-                'message' => 'Parent deleted successfully.'
-            ]);
-        }
+        $parent->is_active = ! $parent->isActive();
+        $parent->save();
 
-        return redirect()->route('admin.parents.index')->with('success', 'Parent deleted successfully.');
+        $statusLabel = $parent->is_active ? 'activated' : 'deactivated';
+
+        return $this->respondUserAction(
+            $request,
+            true,
+            "Parent \"{$parent->name}\" {$statusLabel} successfully.",
+            null,
+            200,
+            ['is_active' => $parent->is_active]
+        );
+    }
+
+    public function restore(Request $request, $id)
+    {
+        $parent = User::onlyTrashed()->where('role', 'parent')->findOrFail($id);
+
+        DB::transaction(function () use ($parent) {
+            $this->restoreUserRecord($parent);
+        });
+
+        return $this->respondUserAction($request, true, "Parent \"{$parent->name}\" restored successfully.");
+    }
+
+    public function bulkDestroy(Request $request)
+    {
+        return $this->executeBulkSoftDelete(
+            $request,
+            'parent',
+            'admin.parents.index',
+            'parent',
+            'parents',
+            fn (User $parent) => StudentDetail::where('parent_id', $parent->id)->update(['parent_id' => null])
+        );
+    }
+
+    public function bulkStatus(Request $request)
+    {
+        return $this->executeBulkStatusUpdate($request, 'parent', 'admin.parents.index', 'parent', 'parents');
+    }
+
+    public function bulkRestore(Request $request)
+    {
+        return $this->executeBulkRestore($request, 'parent', 'admin.parents.index', 'parent', 'parents');
     }
 }

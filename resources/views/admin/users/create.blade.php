@@ -1071,6 +1071,18 @@
                                     </div>
 
                                 </div>
+
+                                <!-- Account Status Selector -->
+                                <div class="premium-form-group mt-3 mb-0">
+                                    <label class="premium-form-label" for="is_active">
+                                        <span>Account Status</span>
+                                        <span class="premium-form-label-meta">Controls login access</span>
+                                    </label>
+                                    <select name="is_active" id="is_active" class="form-control">
+                                        <option value="1" {{ old('is_active', '1') == '1' ? 'selected' : '' }}>Active (Can sign in)</option>
+                                        <option value="0" {{ old('is_active') === '0' ? 'selected' : '' }}>Inactive (Login blocked)</option>
+                                    </select>
+                                </div>
                             </div>
                         </div>
 
@@ -1185,6 +1197,18 @@
                                     </div>
 
                                 </div>
+
+                                <!-- Account Status Selector -->
+                                <div class="premium-form-group mt-3 mb-0">
+                                    <label class="premium-form-label" for="is_active">
+                                        <span>Account Status</span>
+                                        <span class="premium-form-label-meta">Controls login access</span>
+                                    </label>
+                                    <select name="is_active" id="is_active" class="form-control">
+                                        <option value="1" {{ old('is_active', '1') == '1' ? 'selected' : '' }}>Active (Can sign in)</option>
+                                        <option value="0" {{ old('is_active') === '0' ? 'selected' : '' }}>Inactive (Login blocked)</option>
+                                    </select>
+                                </div>
                             </div>
                         </div>
 
@@ -1227,9 +1251,9 @@
                                         <div class="preview-avatar role-student" id="previewAvatar">
                                             <span id="previewInitials">JD</span>
                                         </div>
-                                        <span class="preview-status-pill">
+                                        <span class="preview-status-pill" id="previewStatusPill">
                                             <i data-lucide="check-circle" style="width: 13px; height: 13px;"></i>
-                                            <span>Active Status</span>
+                                            <span id="previewStatusText">Active Status</span>
                                         </span>
                                     </div>
 
@@ -1635,11 +1659,31 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
+    // Account Status Preview Sync
+    const isActiveSelect = document.getElementById('is_active');
+    const previewStatusPill = document.getElementById('previewStatusPill');
+    const previewStatusText = document.getElementById('previewStatusText');
+    function syncStatusPreview() {
+        if (!isActiveSelect || !previewStatusPill || !previewStatusText) return;
+        const active = isActiveSelect.value === '1';
+        previewStatusText.textContent = active ? 'Active Status' : 'Inactive Status';
+        previewStatusPill.style.background = active ? '' : 'rgba(250, 40, 51, 0.12)';
+        previewStatusPill.style.color = active ? '' : '#FA2833';
+    }
+    if (isActiveSelect) {
+        isActiveSelect.addEventListener('change', syncStatusPreview);
+        syncStatusPreview();
+    }
+
     // Reset Form Button
     const resetBtn = document.getElementById('resetBtn');
     resetBtn.addEventListener('click', function () {
         setTimeout(function () {
             applyRole('student');
+            if (isActiveSelect) {
+                isActiveSelect.value = '1';
+                syncStatusPreview();
+            }
             previewName.textContent = 'Full Name';
             previewUsername.textContent = 'username';
             previewEmail.textContent = 'name@domain.com';

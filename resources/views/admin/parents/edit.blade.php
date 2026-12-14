@@ -136,6 +136,15 @@
                                                             </div>
                                                         </div>
                                                     </div>
+                                                    <div class="col-12 col-sm-6">
+                                                        <div class="form-group">
+                                                            <label for="is_active">Account Status</label>
+                                                            <select class="form-control" name="is_active" id="is_active">
+                                                                <option value="1" {{ old('is_active', $parent->isActive() ? '1' : '0') == '1' ? 'selected' : '' }}>Active (Can sign in)</option>
+                                                                <option value="0" {{ old('is_active', $parent->isActive() ? '1' : '0') == '0' ? 'selected' : '' }}>Inactive (Login blocked)</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
                                                     <div class="col-md-12">
                                                         <button type="submit"
                                                             class="btn btn-primary mr-1 mb-1">Update</button>

@@ -100,7 +100,7 @@
                                                     <div class="col-12 col-sm-6">
                                                         <div class="form-group">
                                                             <div class="controls">
-                                                                <label>Date of Birth (DOB)</label>
+                                                                <label>Date of Birth <small>(DOB - YYYY-MM-DD)</small></label>
                                                                 <input type="text" class="form-control birthdate-picker"
                                                                     id="date_of_birth" name="date_of_birth"
                                                                     value="{{ old('date_of_birth', optional($student->studentDetail)->date_of_birth) }}"
@@ -241,6 +241,15 @@
                                                                     class="form-control" name="password"
                                                                     placeholder="Leave blank to keep current">
                                                             </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-12 col-sm-6">
+                                                        <div class="form-group">
+                                                            <label for="is_active">Account Status</label>
+                                                            <select class="form-control" name="is_active" id="is_active">
+                                                                <option value="1" {{ old('is_active', $student->isActive() ? '1' : '0') == '1' ? 'selected' : '' }}>Active (Can sign in)</option>
+                                                                <option value="0" {{ old('is_active', $student->isActive() ? '1' : '0') == '0' ? 'selected' : '' }}>Inactive (Login blocked)</option>
+                                                            </select>
                                                         </div>
                                                     </div>
                                                     <div class="col-md-12">

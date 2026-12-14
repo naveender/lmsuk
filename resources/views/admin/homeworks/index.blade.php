@@ -174,7 +174,7 @@
                                 <th style="width: 50px;">#</th>
                                 <th style="min-width: 250px;">Title & Information</th>
                                 <th style="width: 180px;">Curriculum & Class</th>
-                                <th style="width: 140px;">Attachment</th>
+                                <th style="min-width: 195px;">Attachment</th>
                                 <th style="width: 110px;" class="text-center">Status</th>
                                 <th style="width: 130px;">Creator</th>
                                 <th style="width: 140px;" class="text-right">Actions</th>
@@ -218,16 +218,42 @@
                                     </td>
                                     <td>
                                         @if($homework->file_path)
-                                            <a href="{{ route('admin.homeworks.download', $homework->id) }}"
-                                               class="btn btn-sm btn-outline-primary py-25 px-50 font-small-2 font-weight-bold"
-                                               title="Download resource">
-                                                <i data-lucide="download" style="width: 12px; height: 12px; vertical-align: middle;"></i> Download
-                                            </a>
-                                            @if($homework->file_size)
-                                                <div class="font-small-1 mt-25">{{ $homework->file_size }}</div>
-                                            @endif
+                                            @php
+                                                $hwFileName = $homework->file_name ?: basename($homework->file_path);
+                                                $hwFileExt = strtoupper($homework->file_type ?: pathinfo($hwFileName, PATHINFO_EXTENSION));
+                                                $hwFileSize = $homework->formatted_file_size ?? $homework->file_size;
+                                            @endphp
+                                            <div class="d-flex flex-column" style="gap: 5px;">
+                                                <div class="font-small-2 font-weight-bold text-dark text-truncate"
+                                                     style="max-width: 190px;"
+                                                     title="{{ $hwFileName }}">
+                                                    <i data-lucide="{{ $homework->file_icon }}" class="mr-25 text-primary" style="width: 13px; height: 13px; vertical-align: middle;"></i>
+                                                    {{ $hwFileName }}
+                                                </div>
+                                                <div class="font-small-1 text-muted">
+                                                    @if($hwFileExt)
+                                                        <span class="badge badge-light-secondary font-small-1 mr-25">{{ $hwFileExt }}</span>
+                                                    @endif
+                                                    @if($hwFileSize)
+                                                        <span>{{ $hwFileSize }}</span>
+                                                    @endif
+                                                </div>
+                                                <div class="d-flex align-items-center" style="gap: 5px;">
+                                                    <button type="button"
+                                                            class="btn btn-sm btn-outline-info py-25 px-50 font-small-2 font-weight-bold"
+                                                            onclick="previewHomeworkFile({{ $homework->id }})"
+                                                            title="View uploaded file">
+                                                        <i data-lucide="eye" style="width: 12px; height: 12px; vertical-align: middle;"></i> View
+                                                    </button>
+                                                    <a href="{{ route('admin.homeworks.download', $homework->id) }}"
+                                                       class="btn btn-sm btn-outline-primary py-25 px-50 font-small-2 font-weight-bold"
+                                                       title="Download resource">
+                                                        <i data-lucide="download" style="width: 12px; height: 12px; vertical-align: middle;"></i> Download
+                                                    </a>
+                                                </div>
+                                            </div>
                                         @else
-                                            <span class="font-small-2">No file</span>
+                                            <span class="font-small-2 text-muted">No file</span>
                                         @endif
                                     </td>
                                     <td class="text-center">
@@ -360,6 +386,50 @@
         </div>
     </div>
 </div>
+
+<!-- Homework Uploaded File Preview Modal -->
+<div class="modal fade" id="homeworkFilePreviewModal" tabindex="-1" role="dialog" aria-labelledby="previewModalFileName" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-xl" role="document">
+        <div class="modal-content" style="border-radius: 12px; border: none; box-shadow: 0 12px 35px rgba(0,0,0,0.2);">
+            <div class="modal-header d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, #063080 0%, #1757C1 100%); color: #fff; border-top-left-radius: 12px; border-top-right-radius: 12px;">
+                <div class="d-flex align-items-center" style="min-width: 0; gap: 10px;">
+                    <i data-lucide="file-text" style="width: 20px; height: 20px; flex-shrink: 0;"></i>
+                    <div style="min-width: 0;">
+                        <h5 class="modal-title text-white font-weight-bold text-truncate mb-0" id="previewModalFileName" style="max-width: 60vw;">
+                            Homework File Preview
+                        </h5>
+                        <div class="d-flex align-items-center mt-25" style="gap: 6px;">
+                            <span class="badge font-small-1 text-white" id="previewModalFileType" style="background: rgba(255,255,255,0.2); display: none;">FILE</span>
+                            <span class="font-small-2 text-white-50" id="previewModalFileSize"></span>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close" style="opacity: 0.9;">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body p-2" id="previewModalBody" style="background: #F8FAFC; min-height: 260px;">
+                <div class="text-center py-4">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="sr-only">Loading...</span>
+                    </div>
+                    <p class="mt-2 mb-0">Loading file preview...</p>
+                </div>
+            </div>
+            <div class="modal-footer bg-light d-flex justify-content-between align-items-center" style="border-bottom-left-radius: 12px; border-bottom-right-radius: 12px;">
+                <a href="#" id="previewModalNewTabBtn" target="_blank" rel="noopener" class="btn btn-outline-info font-weight-bold" style="border-radius: 6px; display: none;">
+                    <i data-lucide="external-link" style="width: 14px; height: 14px; vertical-align: middle;"></i> Open in New Tab
+                </a>
+                <div class="ml-auto d-flex align-items-center" style="gap: 8px;">
+                    <a href="#" id="previewModalDownloadBtn" class="btn btn-primary font-weight-bold" style="border-radius: 6px; display: none;">
+                        <i data-lucide="download" style="width: 14px; height: 14px; vertical-align: middle;"></i> Download File
+                    </a>
+                    <button type="button" class="btn btn-secondary font-weight-bold" data-dismiss="modal" style="border-radius: 6px;">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 @endsection
 
 @push('scripts')
@@ -369,6 +439,130 @@
             lucide.createIcons();
         }
     });
+
+    function escapeHomeworkHtml(text) {
+        if (text === null || text === undefined) return '';
+        return String(text)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function openHomeworkFilePreviewModal() {
+        const previewModal = $('#homeworkFilePreviewModal');
+        const viewModal = $('#homeworkViewModal');
+
+        if (viewModal.hasClass('show')) {
+            viewModal.one('hidden.bs.modal', function () {
+                previewModal.modal('show');
+            });
+            viewModal.modal('hide');
+        } else {
+            previewModal.modal('show');
+        }
+    }
+
+    // Preview / View uploaded homework file inline
+    async function previewHomeworkFile(homeworkId) {
+        const bodyEl = document.getElementById('previewModalBody');
+        const nameEl = document.getElementById('previewModalFileName');
+        const typeEl = document.getElementById('previewModalFileType');
+        const sizeEl = document.getElementById('previewModalFileSize');
+        const newTabBtn = document.getElementById('previewModalNewTabBtn');
+        const downloadBtn = document.getElementById('previewModalDownloadBtn');
+
+        nameEl.textContent = 'Loading File...';
+        typeEl.style.display = 'none';
+        sizeEl.textContent = '';
+        newTabBtn.style.display = 'none';
+        downloadBtn.style.display = 'none';
+        bodyEl.innerHTML = `
+            <div class="text-center py-5">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="sr-only">Loading...</span>
+                </div>
+                <p class="mt-2 mb-0 font-weight-bold">Preparing file preview...</p>
+            </div>
+        `;
+
+        openHomeworkFilePreviewModal();
+
+        try {
+            const response = await fetch(`/admin/homeworks/${homeworkId}/preview`, {
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok || !data.success) {
+                throw new Error(data.message || 'Could not load uploaded file.');
+            }
+
+            nameEl.textContent = data.file_name || 'Homework File';
+            if (data.file_type) {
+                typeEl.textContent = data.file_type;
+                typeEl.style.display = 'inline-block';
+            }
+            sizeEl.textContent = data.file_size ? data.file_size : '';
+
+            downloadBtn.href = data.download_url;
+            downloadBtn.style.display = 'inline-block';
+
+            if (['pdf', 'image', 'text'].includes(data.preview_mode) && data.view_url) {
+                newTabBtn.href = data.view_url;
+                newTabBtn.style.display = 'inline-block';
+            }
+
+            if (data.preview_mode === 'pdf') {
+                bodyEl.innerHTML = `<iframe src="${escapeHomeworkHtml(data.view_url)}" style="width: 100%; height: 72vh; border: 1px solid #E2E8F0; border-radius: 8px; background: #fff;" title="PDF Preview"></iframe>`;
+            } else if (data.preview_mode === 'image') {
+                bodyEl.innerHTML = `<div class="text-center p-2"><img src="${escapeHomeworkHtml(data.view_url)}" class="img-fluid rounded border bg-white" style="max-height: 72vh;" alt="Homework Preview"></div>`;
+            } else if (data.preview_mode === 'text') {
+                const pre = document.createElement('pre');
+                pre.className = 'p-2 mb-0 bg-white border rounded text-dark';
+                pre.style.cssText = 'white-space: pre-wrap; word-break: break-word; max-height: 70vh; overflow-y: auto; font-size: 13.5px; line-height: 1.55;';
+                pre.textContent = data.content_text || '';
+                bodyEl.replaceChildren(pre);
+            } else if (data.preview_mode === 'docx') {
+                const container = document.createElement('div');
+                container.className = 'bg-white border rounded p-3';
+                container.style.cssText = 'max-height: 70vh; overflow-y: auto;';
+                container.innerHTML = data.content_html || '';
+                bodyEl.replaceChildren(container);
+            } else {
+                bodyEl.innerHTML = `
+                    <div class="text-center py-4 px-3">
+                        <div class="mx-auto mb-2 d-flex align-items-center justify-content-center" style="width: 60px; height: 60px; border-radius: 50%; background: rgba(6, 48, 128, 0.08); color: #063080;">
+                            <i data-lucide="file-text" style="width: 28px; height: 28px;"></i>
+                        </div>
+                        <h5 class="font-weight-bold text-dark mb-1">${escapeHomeworkHtml(data.file_name)}</h5>
+                        <p class="text-muted font-small-3 mb-3">${escapeHomeworkHtml(data.fallback_message || 'Inline preview is not available for this file format.')}</p>
+                        <a href="${escapeHomeworkHtml(data.download_url)}" class="btn btn-primary font-weight-bold" style="border-radius: 6px;">
+                            <i data-lucide="download" style="width: 14px; height: 14px; vertical-align: middle;"></i> Download File
+                        </a>
+                    </div>
+                `;
+            }
+
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+        } catch (err) {
+            bodyEl.innerHTML = `
+                <div class="alert alert-danger m-2 mb-0" style="border-radius: 8px;">
+                    <i data-lucide="alert-triangle" class="mr-50" style="width: 16px; height: 16px; vertical-align: middle;"></i>
+                    ${escapeHomeworkHtml(err.message || 'Unable to preview the uploaded file.')}
+                </div>
+            `;
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+        }
+    }
 
     // View Homework in Modal
     function viewHomework(homeworkId) {
@@ -396,30 +590,43 @@
         .then(data => {
             if (data.success && data.homework) {
                 const hw = data.homework;
+                const fileName = hw.file_name || (hw.file_path ? hw.file_path.split('/').pop() : 'Resource File');
+                const fileExt = data.file_extension ? data.file_extension.toUpperCase() : '';
+                const fileSize = data.formatted_file_size || hw.file_size || '';
+
                 $('#homeworkModalContent').html(`
                     <div class="mb-3">
-                        <span class="badge badge-light-primary mr-1">${data.subject_name}</span>
-                        <span class="badge badge-light-secondary mr-1">${data.class_name}</span>
-                        <span class="badge badge-light-info mr-1">${data.year_group_name}</span>
+                        <span class="badge badge-light-primary mr-1">${escapeHomeworkHtml(data.subject_name)}</span>
+                        <span class="badge badge-light-secondary mr-1">${escapeHomeworkHtml(data.class_name)}</span>
+                        <span class="badge badge-light-info mr-1">${escapeHomeworkHtml(data.year_group_name)}</span>
                         <span class="badge ${hw.is_active ? 'badge-light-success' : 'badge-light-danger'}">${hw.is_active ? 'Active' : 'Inactive'}</span>
                     </div>
 
                     <div class="card p-2 bg-light border-0 mb-3" style="border-radius: 8px;">
-                        <h5 class="font-weight-bold text-dark mb-1">${hw.title}</h5>
+                        <h5 class="font-weight-bold text-dark mb-1">${escapeHomeworkHtml(hw.title)}</h5>
                         ${hw.description ? `<div class="text-dark font-small-3 mt-1">${hw.description}</div>` : '<p class="font-small-2 mb-0">No extra description provided.</p>'}
                     </div>
 
                     <div class="row mb-3">
-                        <div class="col-md-6">
-                            <small class="d-block">Created By</small>
-                            <strong>${data.creator_name}</strong>
+                        <div class="col-md-5 mb-2 mb-md-0">
+                            <small class="d-block text-muted">Created By</small>
+                            <strong>${escapeHomeworkHtml(data.creator_name)}</strong>
                         </div>
-                        <div class="col-md-6">
-                            <small class="d-block">Attached Resource</small>
+                        <div class="col-md-7">
+                            <small class="d-block text-muted">Attached Resource</small>
                             ${hw.file_path ? `
-                                <a href="/admin/homeworks/${hw.id}/download" class="btn btn-sm btn-outline-primary mt-1 font-weight-bold" style="border-radius: 6px;">
-                                    <i data-lucide="download" style="width: 14px; height: 14px; vertical-align: middle;"></i> Download Resource File
-                                </a>
+                                <div class="font-weight-bold text-dark font-small-3 mt-25 text-truncate" title="${escapeHomeworkHtml(fileName)}">
+                                    ${escapeHomeworkHtml(fileName)}
+                                    ${fileExt || fileSize ? `<span class="font-small-1 text-muted font-weight-normal">(${escapeHomeworkHtml([fileExt, fileSize].filter(Boolean).join(' • '))})</span>` : ''}
+                                </div>
+                                <div class="d-flex flex-wrap align-items-center mt-1" style="gap: 8px;">
+                                    <button type="button" onclick="previewHomeworkFile(${hw.id})" class="btn btn-sm btn-outline-info font-weight-bold" style="border-radius: 6px;">
+                                        <i data-lucide="eye" style="width: 14px; height: 14px; vertical-align: middle;"></i> View File
+                                    </button>
+                                    <a href="${escapeHomeworkHtml(data.download_url || ('/admin/homeworks/' + hw.id + '/download'))}" class="btn btn-sm btn-outline-primary font-weight-bold" style="border-radius: 6px;">
+                                        <i data-lucide="download" style="width: 14px; height: 14px; vertical-align: middle;"></i> Download File
+                                    </a>
+                                </div>
                             ` : '<strong>None</strong>'}
                         </div>
                     </div>

@@ -137,10 +137,10 @@
                             <div class="filter-input-group">
                                 <i data-lucide="bar-chart-2" class="filter-icon"></i>
                                 <select name="status" id="status" class="custom-select">
-                                    <option value="" {{ request('status') == '' ? 'selected' : '' }}>All</option>
+                                    <option value="" {{ request('status') == '' ? 'selected' : '' }}>All (Active &amp; Inactive)</option>
                                     <option value="active" {{ request('status') == 'active' ? 'selected' : '' }}>Active</option>
-                                    <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>Pending</option>
                                     <option value="inactive" {{ request('status') == 'inactive' ? 'selected' : '' }}>Inactive</option>
+                                    <option value="trashed" {{ request('status') == 'trashed' ? 'selected' : '' }}>Soft Deleted ({{ $trashedCount ?? 0 }})</option>
                                 </select>
                             </div>
                         </div>
@@ -173,6 +173,15 @@
                         <span>Students List</span>
                     </h2>
                     <span class="badge-count-pill">{{ $totalStudents ?? $students->total() }} students</span>
+                    @if(request('status') === 'trashed')
+                        <a href="{{ route('admin.students.index') }}" class="badge badge-pill badge-light-primary font-small-1 font-weight-bold px-1 py-50" style="text-decoration: none;">
+                            Viewing Soft Deleted &bull; Show Active
+                        </a>
+                    @elseif(($trashedCount ?? 0) > 0)
+                        <a href="{{ route('admin.students.index', ['status' => 'trashed']) }}" class="badge badge-pill badge-light-danger font-small-1 font-weight-bold px-1 py-50" style="text-decoration: none;">
+                            {{ $trashedCount }} Soft Deleted
+                        </a>
+                    @endif
                 </div>
 
                 <div class="table-actions-toolbar">
@@ -236,10 +245,26 @@
                             <span style="letter-spacing: 2px;">&bull;&bull;&bull;</span> Bulk Actions
                         </button>
                         <div class="dropdown-menu dropdown-menu-right shadow-sm border-0" style="border-radius: 8px;">
-                            <a class="dropdown-item py-1" href="#"><i class="feather icon-mail mr-1"></i> Email Selected</a>
-                            <a class="dropdown-item py-1" href="#"><i class="feather icon-check-circle mr-1"></i> Mark Active</a>
-                            <div class="dropdown-divider"></div>
-                            <a class="dropdown-item py-1 text-danger" href="#"><i class="feather icon-trash mr-1"></i> Delete Selected</a>
+                            @if(request('status') === 'trashed')
+                                <button type="button" class="dropdown-item py-1 text-success" id="bulkRestoreStudentsBtn"
+                                    data-url="{{ route('admin.students.bulk-restore') }}">
+                                    <i class="feather icon-rotate-ccw mr-1"></i> Restore Selected
+                                </button>
+                            @else
+                                <button type="button" class="dropdown-item py-1 text-success" id="bulkActivateStudentsBtn"
+                                    data-url="{{ route('admin.students.bulk-status') }}">
+                                    <i class="feather icon-check-circle mr-1"></i> Mark Active
+                                </button>
+                                <button type="button" class="dropdown-item py-1 text-warning" id="bulkDeactivateStudentsBtn"
+                                    data-url="{{ route('admin.students.bulk-status') }}">
+                                    <i class="feather icon-slash mr-1"></i> Mark Inactive
+                                </button>
+                                <div class="dropdown-divider"></div>
+                                <button type="button" class="dropdown-item py-1 text-danger" id="bulkDeleteStudentsBtn"
+                                    data-url="{{ route('admin.students.bulk-delete') }}">
+                                    <i class="feather icon-trash mr-1"></i> Soft Delete Selected
+                                </button>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -284,9 +309,10 @@
                                 // Phone
                                 $phoneStr = $student->studentDetail?->student_phone ?? ('07' . rand(100, 999) . ' ' . rand(100000, 999999));
                                 
-                                // Statuses matching reference
-                                $statusOptions = ['Active', 'Pending', 'Active', 'Inactive', 'Active'];
-                                $rowStatus = $statusOptions[$index % count($statusOptions)];
+                                // Status based on SoftDeletes and is_active flag
+                                $rowStatus = $student->trashed()
+                                    ? 'Deleted'
+                                    : ($student->isActive() ? 'Active' : 'Inactive');
                                 
                                 // Progress bar values matching reference: 85%, 62%, 94%, 28%, 76%
                                 $progressValues = [85, 62, 94, 28, 76];
@@ -329,6 +355,8 @@
                                     'parent_email' => $parentObj ? $parentObj->email : null,
                                     'parent_phone' => $parentObj?->parentDetail?->phone ?? 'Not Available',
                                     'parent_relation' => $parentObj?->parentDetail?->relation ?? 'Guardian',
+                                    'assign_parent_url' => route('admin.students.assign-parent', $student->id),
+                                    'is_trashed' => $student->trashed(),
                                     'status' => $rowStatus,
                                     'progress' => $rowProgress,
                                     'edit_url' => route('admin.students.edit', $student->id),
@@ -352,7 +380,7 @@
                                 <td data-col="year_class">
                                     <span>{{ $yearGroupStr }} / {{ $classNameStr }}</span>
                                 </td>
-                                <td data-col="parent">
+                                <td data-col="parent" id="student-parent-cell-{{ $student->id }}">
                                     @if($parentObj)
                                         <a href="{{ route('admin.parents.show', $parentObj->id) }}" class="parent-link">
                                             <i data-lucide="user" style="width: 14px; height: 14px;"></i>
@@ -360,7 +388,7 @@
                                         </a>
                                     @else
                                         <!-- Parent User with italic Not assigned in danger color -->
-                                        <div class="d-flex flex-column" style="line-height: 1.35;">
+                                        <div class="d-flex flex-column align-items-start" style="line-height: 1.35;">
                                             <span class="parent-link" style="color: #4A5568; font-weight: 500;">
                                                 <i data-lucide="user-x" style="width: 14px; height: 14px; color: var(--theme-danger);"></i>
                                                 <span>(Parent User)</span>
@@ -368,6 +396,18 @@
                                             <span class="text-danger font-italic font-weight-bold" style="font-size: 11.5px; padding-left: 18px;">
                                                 <em>Not assigned</em>
                                             </span>
+                                            @if(!$student->trashed())
+                                                <button type="button"
+                                                        class="btn-assign-parent-inline"
+                                                        data-student-id="{{ $student->id }}"
+                                                        data-student-name="{{ $student->name }}"
+                                                        data-assign-url="{{ route('admin.students.assign-parent', $student->id) }}"
+                                                        onclick="openQuickParentPicker(this)"
+                                                        title="Assign parent directly">
+                                                    <i data-lucide="user-plus" style="width: 12px; height: 12px;"></i>
+                                                    <span>Assign Parent</span>
+                                                </button>
+                                            @endif
                                         </div>
                                     @endif
                                 </td>
@@ -378,19 +418,10 @@
                                     <span>{{ $phoneStr }}</span>
                                 </td>
                                 <td data-col="status">
-                                    @if($rowStatus === 'Active')
-                                        <span class="status-pill status-active">
-                                            <span class="status-dot"></span> Active
-                                        </span>
-                                    @elseif($rowStatus === 'Pending')
-                                        <span class="status-pill status-pending">
-                                            <span class="status-dot"></span> Pending
-                                        </span>
-                                    @else
-                                        <span class="status-pill status-inactive">
-                                            <span class="status-dot"></span> Inactive
-                                        </span>
-                                    @endif
+                                    @include('admin.partials.user-status-cell', [
+                                        'record' => $student,
+                                        'toggleRoute' => route('admin.students.toggle-status', $student->id),
+                                    ])
                                 </td>
                                 <td data-col="progress" style="display: none;">
                                     <div class="progress-cell-wrap">
@@ -408,16 +439,31 @@
                                             <i data-lucide="eye" style="width: 15px; height: 15px;"></i>
                                         </button>
 
-                                        <!-- Edit Button -->
-                                        <a href="{{ route('admin.students.edit', $student->id) }}" class="btn-table-action action-edit" title="Edit Student">
-                                            <i data-lucide="pencil" style="width: 15px; height: 15px;"></i>
-                                        </a>
+                                        @if($student->trashed())
+                                            <button type="button" class="btn-table-action action-restore" title="Restore Student"
+                                                onclick="UserLifecycleUI.confirmRestore('{{ route('admin.students.restore', $student->id) }}', 'Student', '{{ addslashes($student->name) }}')">
+                                                <i data-lucide="rotate-ccw" style="width: 15px; height: 15px;"></i>
+                                            </button>
+                                        @else
+                                            <!-- Edit Button -->
+                                            <a href="{{ route('admin.students.edit', $student->id) }}" class="btn-table-action action-edit" title="Edit Student">
+                                                <i data-lucide="pencil" style="width: 15px; height: 15px;"></i>
+                                            </a>
 
-                                        <!-- Soft Delete with SweetAlert2 Confirmation -->
-                                        <button type="button" class="btn-table-action action-delete" title="Delete Student"
-                                            onclick="confirmDeleteStudent('{{ route('admin.students.destroy', $student->id) }}', '{{ addslashes($student->name) }}')">
-                                            <i data-lucide="trash-2" style="width: 15px; height: 15px;"></i>
-                                        </button>
+                                            <!-- Toggle Active/Inactive -->
+                                            <button type="button"
+                                                class="btn-table-action {{ $student->isActive() ? 'action-deactivate' : 'action-activate' }}"
+                                                title="{{ $student->isActive() ? 'Deactivate Student' : 'Activate Student' }}"
+                                                onclick="UserLifecycleUI.confirmToggleStatus('{{ route('admin.students.toggle-status', $student->id) }}', '{{ addslashes($student->name) }}', {{ $student->isActive() ? 'true' : 'false' }})">
+                                                <i data-lucide="power" style="width: 15px; height: 15px;"></i>
+                                            </button>
+
+                                            <!-- Soft Delete with SweetAlert2 Confirmation -->
+                                            <button type="button" class="btn-table-action action-delete" title="Soft Delete Student"
+                                                onclick="UserLifecycleUI.confirmSoftDelete('{{ route('admin.students.destroy', $student->id) }}', 'Student', '{{ addslashes($student->name) }}')">
+                                                <i data-lucide="trash-2" style="width: 15px; height: 15px;"></i>
+                                            </button>
+                                        @endif
                                     </div>
                                 </td>
                             </tr>
@@ -614,7 +660,14 @@
                         <div class="p-2 text-center" style="background: var(--theme-danger-light); border-radius: 8px; border: 1px dashed var(--theme-danger);">
                             <i class="feather icon-alert-circle text-danger mb-50" style="font-size: 24px;"></i>
                             <h6 class="font-weight-bold text-danger mb-25">(Parent User)</h6>
-                            <p class="font-small-2 text-danger font-italic font-weight-bold mb-0"><em>Not assigned</em></p>
+                            <p class="font-small-2 text-danger font-italic font-weight-bold mb-1"><em>Not assigned</em></p>
+                            <button type="button"
+                                    id="mAssignParentBtn"
+                                    class="btn-assign-parent-inline"
+                                    onclick="openQuickParentPickerFromModal(this)">
+                                <i data-lucide="user-plus" style="width: 13px; height: 13px;"></i>
+                                <span>Assign Parent</span>
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -635,18 +688,148 @@
     </div>
 </div>
 
+<!-- =========================================================================
+     REAL-TIME QUICK PARENT PROFILE PICKER (Floating, Body-Level Anchor)
+     ========================================================================= -->
+<div id="quickParentPicker" class="quick-parent-picker" role="dialog" aria-label="Assign parent profile" aria-hidden="true">
+    <div class="quick-parent-picker-header">
+        <div class="quick-parent-picker-title-row">
+            <h6 class="quick-parent-picker-title" id="quickParentPickerTitle">Assign Parent</h6>
+            <button type="button" class="quick-parent-picker-close" onclick="closeQuickParentPicker()" aria-label="Close parent picker">&times;</button>
+        </div>
+        <div class="quick-parent-picker-search-wrap">
+            <i data-lucide="search"></i>
+            <input type="text"
+                   id="quickParentSearchInput"
+                   class="quick-parent-picker-search"
+                   placeholder="Search parent by name, email, phone..."
+                   autocomplete="off">
+        </div>
+    </div>
+    <div class="quick-parent-picker-list" id="quickParentPickerList">
+        @forelse($parents as $parentOption)
+            @php
+                $parentInitials = collect(explode(' ', trim($parentOption->name)))
+                    ->filter()
+                    ->map(fn ($part) => mb_substr($part, 0, 1))
+                    ->take(2)
+                    ->implode('');
+                $parentInitials = $parentInitials !== '' ? mb_strtoupper($parentInitials) : 'P';
+                $parentRelation = $parentOption->parentDetail?->relation ?? 'Parent';
+                $parentPhone = $parentOption->parentDetail?->phone ?? '';
+                $parentSearchKey = mb_strtolower(trim($parentOption->name . ' ' . $parentOption->email . ' ' . $parentPhone . ' ' . $parentRelation));
+            @endphp
+            <button type="button"
+                    class="quick-parent-item"
+                    data-parent-id="{{ $parentOption->id }}"
+                    data-search="{{ $parentSearchKey }}"
+                    onclick="assignParentProfile(this)">
+                <span class="quick-parent-avatar">{{ $parentInitials }}</span>
+                <span class="quick-parent-meta">
+                    <span class="quick-parent-name-row">
+                        <span class="quick-parent-name">{{ $parentOption->name }}</span>
+                        <span class="quick-parent-relation">{{ $parentRelation }}</span>
+                        @if(!$parentOption->isActive())
+                            <span class="quick-parent-inactive">Inactive</span>
+                        @endif
+                    </span>
+                    <span class="quick-parent-sub">
+                        {{ $parentOption->email }}{{ $parentPhone ? ' · ' . $parentPhone : '' }}
+                    </span>
+                </span>
+            </button>
+        @empty
+            <div class="quick-parent-empty">
+                No parent profiles found.<br>
+                <a href="{{ route('admin.parents.create') }}" class="font-weight-bold text-primary d-inline-block mt-50">Create a Parent Profile</a>
+            </div>
+        @endforelse
+        <div id="quickParentEmptySearch" class="quick-parent-empty" style="display: none;">
+            No matching parent profiles found.
+        </div>
+    </div>
+</div>
+
+@include('admin.partials.user-lifecycle-scripts')
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         if (typeof lucide !== 'undefined') {
             lucide.createIcons();
         }
 
-        // Select All Checkbox
-        const selectAll = document.getElementById('selectAllCheckbox');
-        const rowCheckboxes = document.querySelectorAll('.row-checkbox');
-        if (selectAll) {
-            selectAll.addEventListener('change', function () {
-                rowCheckboxes.forEach(cb => cb.checked = selectAll.checked);
+        UserLifecycleUI.initCheckboxes('selectAllCheckbox', '.row-checkbox');
+
+        const bulkDeleteBtn = document.getElementById('bulkDeleteStudentsBtn');
+        if (bulkDeleteBtn) {
+            bulkDeleteBtn.addEventListener('click', function (e) {
+                e.preventDefault();
+                UserLifecycleUI.confirmBulkAction({
+                    url: this.dataset.url,
+                    method: 'DELETE',
+                    nounSingular: 'student',
+                    nounPlural: 'students',
+                    actionTitle: 'Soft Delete Selected Students?',
+                    confirmText: '<i class="feather icon-trash-2 mr-50"></i> Yes, soft delete',
+                    confirmBtnClass: 'btn-danger',
+                    icon: 'warning',
+                    detailText: 'They will be soft-deleted and can be restored later from Soft Deleted view.'
+                });
+            });
+        }
+
+        const bulkActivateBtn = document.getElementById('bulkActivateStudentsBtn');
+        if (bulkActivateBtn) {
+            bulkActivateBtn.addEventListener('click', function (e) {
+                e.preventDefault();
+                UserLifecycleUI.confirmBulkAction({
+                    url: this.dataset.url,
+                    method: 'PATCH',
+                    nounSingular: 'student',
+                    nounPlural: 'students',
+                    actionTitle: 'Activate Selected Students?',
+                    confirmText: 'Yes, Activate',
+                    confirmBtnClass: 'btn-success',
+                    icon: 'question',
+                    detailText: 'Selected students will be able to sign in.',
+                    extraPayload: { is_active: true }
+                });
+            });
+        }
+
+        const bulkDeactivateBtn = document.getElementById('bulkDeactivateStudentsBtn');
+        if (bulkDeactivateBtn) {
+            bulkDeactivateBtn.addEventListener('click', function (e) {
+                e.preventDefault();
+                UserLifecycleUI.confirmBulkAction({
+                    url: this.dataset.url,
+                    method: 'PATCH',
+                    nounSingular: 'student',
+                    nounPlural: 'students',
+                    actionTitle: 'Deactivate Selected Students?',
+                    confirmText: 'Yes, Deactivate',
+                    confirmBtnClass: 'btn-warning text-white',
+                    icon: 'warning',
+                    detailText: 'Selected students will be blocked from signing in until reactivated.',
+                    extraPayload: { is_active: false }
+                });
+            });
+        }
+
+        const bulkRestoreBtn = document.getElementById('bulkRestoreStudentsBtn');
+        if (bulkRestoreBtn) {
+            bulkRestoreBtn.addEventListener('click', function (e) {
+                e.preventDefault();
+                UserLifecycleUI.confirmBulkAction({
+                    url: this.dataset.url,
+                    method: 'PATCH',
+                    nounSingular: 'student',
+                    nounPlural: 'students',
+                    actionTitle: 'Restore Selected Students?',
+                    confirmText: 'Yes, Restore',
+                    confirmBtnClass: 'btn-success',
+                    icon: 'question',
+                    detailText: 'Selected students will be restored back to the active directory.'
+                });
             });
         }
     });
@@ -666,6 +849,18 @@
 
     // Open Student Details View Modal
     function openStudentModal(student) {
+        const assignedParent = student && student.id ? window.studentAssignedParents[student.id] : null;
+        if (assignedParent) {
+            student = Object.assign({}, student, {
+                has_parent: true,
+                parent_name: assignedParent.name,
+                parent_email: assignedParent.email,
+                parent_phone: assignedParent.phone,
+                parent_relation: assignedParent.relation,
+            });
+        }
+        window.activeModalStudent = student;
+
         document.getElementById('mStudentName').innerText = student.name || 'Student Details';
         document.getElementById('mStudentID').innerText = student.student_id || 'STU';
         document.getElementById('mStudentAvatar').src = student.avatar || '{{ asset('/theme/app-assets/images/portrait/small/avatar-s-11.jpg') }}';
@@ -701,6 +896,7 @@
         // Parent Info
         const parentAssigned = document.getElementById('mParentAssignedBlock');
         const parentUnassigned = document.getElementById('mParentUnassignedBlock');
+        const modalAssignBtn = document.getElementById('mAssignParentBtn');
         if (student.has_parent && student.parent_name) {
             parentAssigned.style.display = 'block';
             parentUnassigned.style.display = 'none';
@@ -711,6 +907,9 @@
         } else {
             parentAssigned.style.display = 'none';
             parentUnassigned.style.display = 'block';
+            if (modalAssignBtn) {
+                modalAssignBtn.style.display = student.is_trashed ? 'none' : 'inline-flex';
+            }
         }
 
         // Edit Button link
@@ -720,97 +919,310 @@
         $('#studentViewModal').modal('show');
     }
 
-    // SweetAlert2 Soft Delete Confirmation
-    function confirmDeleteStudent(deleteUrl, studentName) {
-        if (typeof Swal !== 'undefined') {
-            Swal.fire({
-                title: 'Delete Student?',
-                html: `Are you sure you want to delete <strong>${studentName}</strong>?<br><small>This student will be soft-deleted and removed from the active list.</small>`,
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#FA2833',
-                cancelButtonColor: '#7A8499',
-                confirmButtonText: '<i class="feather icon-trash-2 mr-50"></i> Yes, delete student',
-                cancelButtonText: 'Cancel',
-                reverseButtons: true,
-                customClass: {
-                    confirmButton: 'btn btn-danger font-weight-bold px-2 py-1',
-                    cancelButton: 'btn btn-secondary font-weight-bold px-2 py-1 mr-1'
-                },
-                buttonsStyling: false
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    Swal.fire({
-                        title: 'Deleting...',
-                        text: 'Please wait...',
-                        allowOutsideClick: false,
-                        showConfirmButton: false,
-                        didOpen: () => {
-                            Swal.showLoading();
-                        }
-                    });
+    /* ==========================================================================
+       REAL-TIME INLINE PARENT ASSIGNMENT PICKER
+       ========================================================================== */
+    window.studentAssignedParents = window.studentAssignedParents || {};
+    window.activeModalStudent = null;
 
-                    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
+    const quickParentState = {
+        studentId: null,
+        studentName: '',
+        assignUrl: '',
+        anchorEl: null,
+        isSubmitting: false,
+    };
 
-                    fetch(deleteUrl, {
-                        method: 'DELETE',
-                        headers: {
-                            'X-CSRF-TOKEN': csrfToken,
-                            'Accept': 'application/json',
-                            'Content-Type': 'application/json'
-                        }
-                    })
-                    .then(response => {
-                        if (response.ok) {
-                            return response.json();
-                        }
-                        throw new Error('Network response was not ok');
-                    })
-                    .then(data => {
-                        Swal.fire({
-                            icon: 'success',
-                            title: 'Deleted!',
-                            text: data.message || 'Student soft-deleted successfully.',
-                            timer: 1500,
-                            showConfirmButton: false
-                        }).then(() => {
-                            window.location.reload();
-                        });
-                    })
-                    .catch(() => {
-                        // Fallback to standard form submit
-                        executeDelete(deleteUrl);
-                    });
-                }
+    function getQuickParentPickerEl() {
+        return document.getElementById('quickParentPicker');
+    }
+
+    function positionQuickParentPicker() {
+        const picker = getQuickParentPickerEl();
+        const anchor = quickParentState.anchorEl;
+        if (!picker || !anchor || !picker.classList.contains('show')) {
+            return;
+        }
+
+        const rect = anchor.getBoundingClientRect();
+        const pickerWidth = picker.offsetWidth || 320;
+        const pickerHeight = picker.offsetHeight || 340;
+        const margin = 12;
+
+        let left = rect.left;
+        if (left + pickerWidth > window.innerWidth - margin) {
+            left = Math.max(margin, window.innerWidth - pickerWidth - margin);
+        }
+        left = Math.max(margin, left);
+
+        const spaceBelow = window.innerHeight - rect.bottom - margin;
+        const spaceAbove = rect.top - margin;
+        let top = rect.bottom + 6;
+        if (spaceBelow < pickerHeight && spaceAbove > spaceBelow) {
+            top = Math.max(margin, rect.top - pickerHeight - 6);
+        } else if (top + pickerHeight > window.innerHeight - margin) {
+            top = Math.max(margin, window.innerHeight - pickerHeight - margin);
+        }
+
+        picker.style.left = left + 'px';
+        picker.style.top = top + 'px';
+    }
+
+    function filterQuickParentList(queryText) {
+        const list = document.getElementById('quickParentPickerList');
+        const emptySearch = document.getElementById('quickParentEmptySearch');
+        if (!list) return;
+
+        const q = (queryText || '').trim().toLowerCase();
+        const items = list.querySelectorAll('.quick-parent-item');
+        let visibleCount = 0;
+
+        items.forEach(item => {
+            const haystack = item.getAttribute('data-search') || '';
+            const matches = !q || haystack.includes(q);
+            item.style.display = matches ? '' : 'none';
+            if (matches) visibleCount++;
+        });
+
+        if (emptySearch) {
+            emptySearch.style.display = (items.length > 0 && visibleCount === 0) ? 'block' : 'none';
+        }
+    }
+
+    function closeQuickParentPicker() {
+        const picker = getQuickParentPickerEl();
+        if (!picker) return;
+        picker.classList.remove('show');
+        picker.setAttribute('aria-hidden', 'true');
+        quickParentState.studentId = null;
+        quickParentState.assignUrl = '';
+        quickParentState.anchorEl = null;
+    }
+
+    function openQuickParentPickerForTarget(anchorEl, studentId, studentName, assignUrl) {
+        const picker = getQuickParentPickerEl();
+        if (!picker || quickParentState.isSubmitting) return;
+
+        // Toggle closed if clicking the same trigger button while already open
+        if (picker.classList.contains('show') && quickParentState.anchorEl === anchorEl) {
+            closeQuickParentPicker();
+            return;
+        }
+
+        quickParentState.studentId = studentId;
+        quickParentState.studentName = studentName || 'Student';
+        quickParentState.assignUrl = assignUrl;
+        quickParentState.anchorEl = anchorEl;
+
+        const titleEl = document.getElementById('quickParentPickerTitle');
+        if (titleEl) {
+            titleEl.textContent = 'Assign parent for ' + quickParentState.studentName;
+        }
+
+        const searchEl = document.getElementById('quickParentSearchInput');
+        if (searchEl) {
+            searchEl.value = '';
+            filterQuickParentList('');
+        }
+
+        picker.classList.add('show');
+        picker.setAttribute('aria-hidden', 'false');
+        positionQuickParentPicker();
+
+        if (typeof lucide !== 'undefined') {
+            lucide.createIcons();
+        }
+        if (searchEl) {
+            setTimeout(() => searchEl.focus(), 10);
+        }
+    }
+
+    function openQuickParentPicker(buttonEl) {
+        if (!buttonEl) return;
+        openQuickParentPickerForTarget(
+            buttonEl,
+            Number(buttonEl.dataset.studentId),
+            buttonEl.dataset.studentName || 'Student',
+            buttonEl.dataset.assignUrl || ''
+        );
+    }
+
+    function openQuickParentPickerFromModal(buttonEl) {
+        const student = window.activeModalStudent;
+        if (!student || !student.id || !student.assign_parent_url) return;
+        openQuickParentPickerForTarget(
+            buttonEl,
+            Number(student.id),
+            student.name || 'Student',
+            student.assign_parent_url
+        );
+    }
+
+    function renderAssignedParentCell(studentId, parent) {
+        const cell = document.getElementById('student-parent-cell-' + studentId);
+        if (!cell) return;
+
+        const link = document.createElement('a');
+        link.href = parent.show_url;
+        link.className = 'parent-link';
+
+        const icon = document.createElement('i');
+        icon.setAttribute('data-lucide', 'user');
+        icon.style.width = '14px';
+        icon.style.height = '14px';
+
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = parent.name;
+
+        link.appendChild(icon);
+        link.appendChild(nameSpan);
+        cell.replaceChildren(link);
+
+        if (typeof lucide !== 'undefined') {
+            lucide.createIcons();
+        }
+    }
+
+    function syncStudentModalParentState(studentId, parent) {
+        window.studentAssignedParents[studentId] = parent;
+
+        if (!window.activeModalStudent || Number(window.activeModalStudent.id) !== Number(studentId)) {
+            return;
+        }
+
+        window.activeModalStudent.has_parent = true;
+        window.activeModalStudent.parent_name = parent.name;
+        window.activeModalStudent.parent_email = parent.email;
+        window.activeModalStudent.parent_phone = parent.phone;
+        window.activeModalStudent.parent_relation = parent.relation;
+
+        const parentAssigned = document.getElementById('mParentAssignedBlock');
+        const parentUnassigned = document.getElementById('mParentUnassignedBlock');
+        if (parentAssigned && parentUnassigned) {
+            parentAssigned.style.display = 'block';
+            parentUnassigned.style.display = 'none';
+            document.getElementById('mParentName').innerText = parent.name || 'N/A';
+            document.getElementById('mParentRelation').innerText = parent.relation || 'Parent';
+            document.getElementById('mParentEmail').innerText = parent.email || 'N/A';
+            document.getElementById('mParentPhone').innerText = parent.phone || 'N/A';
+        }
+    }
+
+    function setQuickParentSubmitting(submitting) {
+        quickParentState.isSubmitting = submitting;
+        const list = document.getElementById('quickParentPickerList');
+        if (list) {
+            list.querySelectorAll('.quick-parent-item').forEach(btn => {
+                btn.disabled = submitting;
             });
-        } else {
-            if (confirm(`Are you sure you want to delete ${studentName}?`)) {
-                executeDelete(deleteUrl);
+        }
+        if (quickParentState.anchorEl) {
+            quickParentState.anchorEl.disabled = submitting;
+        }
+    }
+
+    async function assignParentProfile(itemEl) {
+        if (!itemEl || quickParentState.isSubmitting || !quickParentState.studentId || !quickParentState.assignUrl) {
+            return;
+        }
+
+        const parentId = Number(itemEl.dataset.parentId);
+        const targetStudentId = quickParentState.studentId;
+        const assignUrl = quickParentState.assignUrl;
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
+
+        setQuickParentSubmitting(true);
+
+        try {
+            const response = await fetch(assignUrl, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: JSON.stringify({ parent_id: parentId }),
+            });
+
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok || !data.success || !data.parent) {
+                throw new Error(data.message || 'Unable to assign parent profile.');
+            }
+
+            renderAssignedParentCell(targetStudentId, data.parent);
+            syncStudentModalParentState(targetStudentId, data.parent);
+            setQuickParentSubmitting(false);
+            closeQuickParentPicker();
+
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: data.message || 'Parent assigned successfully.',
+                    showConfirmButton: false,
+                    timer: 2600,
+                    timerProgressBar: true,
+                });
+            }
+        } catch (err) {
+            setQuickParentSubmitting(false);
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Assignment Failed',
+                    text: err.message || 'Unable to assign parent profile.',
+                });
+            } else {
+                alert(err.message || 'Unable to assign parent profile.');
             }
         }
     }
 
-    function executeDelete(url) {
-        const form = document.createElement('form');
-        form.method = 'POST';
-        form.action = url;
+    document.addEventListener('DOMContentLoaded', function () {
+        const picker = getQuickParentPickerEl();
+        const searchInput = document.getElementById('quickParentSearchInput');
 
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
-        const csrfInput = document.createElement('input');
-        csrfInput.type = 'hidden';
-        csrfInput.name = '_token';
-        csrfInput.value = csrfToken;
-        form.appendChild(csrfInput);
+        if (searchInput) {
+            searchInput.addEventListener('input', function () {
+                filterQuickParentList(this.value);
+            });
+        }
 
-        const methodInput = document.createElement('input');
-        methodInput.type = 'hidden';
-        methodInput.name = '_method';
-        methodInput.value = 'DELETE';
-        form.appendChild(methodInput);
+        // Prevent Bootstrap modal focus enforcement from stealing focus away from picker search input
+        document.addEventListener('focusin', function (e) {
+            if (picker && picker.classList.contains('show') && picker.contains(e.target)) {
+                e.stopPropagation();
+            }
+        }, true);
 
-        document.body.appendChild(form);
-        form.submit();
-    }
+        document.addEventListener('click', function (e) {
+            if (!picker || !picker.classList.contains('show') || quickParentState.isSubmitting) return;
+            if (picker.contains(e.target)) return;
+            if (quickParentState.anchorEl && quickParentState.anchorEl.contains(e.target)) return;
+            closeQuickParentPicker();
+        });
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && picker && picker.classList.contains('show') && !quickParentState.isSubmitting) {
+                closeQuickParentPicker();
+            }
+        });
+
+        window.addEventListener('resize', positionQuickParentPicker);
+        document.addEventListener('scroll', function (e) {
+            if (!picker || !picker.classList.contains('show')) return;
+            if (e.target && picker.contains(e.target)) return;
+            positionQuickParentPicker();
+        }, true);
+
+        if (typeof $ !== 'undefined') {
+            $('#studentViewModal').on('hidden.bs.modal', function () {
+                closeQuickParentPicker();
+            });
+        }
+    });
 
     /* ==========================================================================
        COLUMN VISIBILITY MANAGER (Enterprise Big Tables)
