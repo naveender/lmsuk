@@ -308,13 +308,15 @@ class QuestionController extends Controller
             return redirect()->route('admin.questions.index')->with('success', 'Question deleted successfully.');
         } catch (\Exception $e) {
             DB::rollBack();
+            \Illuminate\Support\Facades\Log::error('Failed to delete question', ['error' => $e->getMessage()]);
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json([
-                'success' => false,
-                'message' => 'An error occurred while deleting the question.'
-            ], 500);
+                    'success' => false,
+                    'message' => 'An error occurred while deleting the question.'
+                ], 500);
+            }
+            return redirect()->route('admin.questions.index')->with('error', 'An error occurred while deleting the question.');
         }
-        return redirect()->route('admin.questions.index')->with('error', 'An error occurred while deleting the question.');
     }
 
     /**

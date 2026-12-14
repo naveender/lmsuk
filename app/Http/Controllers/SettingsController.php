@@ -43,9 +43,14 @@ class SettingsController extends Controller
         $user = auth()->user();
         $allSettings = $service->getAll();
 
-        // Filter out sensitive admin keys so non-admins only see user preference keys.
-        $allowedKeys = $user->isAdmin() ? self::ADMIN_SETTING_KEYS : self::USER_PREF_KEYS;
-        $settings = array_intersect_key($allSettings, array_flip($allowedKeys));
+        // Filter out sensitive admin credential groups (smtp, wasabi, s3) so non-admins only receive safe preference groups.
+        $allowedGroups = $user->isAdmin()
+            ? ['general', 'appearance', 'preferences', 'notifications', 'smtp', 'wasabi', 's3', 'backup']
+            : ['general', 'appearance', 'preferences', 'notifications'];
+
+        $settings = $allSettings instanceof \Illuminate\Support\Collection
+            ? $allSettings->toBase()->only($allowedGroups)
+            : array_intersect_key((array) $allSettings, array_flip($allowedGroups));
 
         return view('settings.index', compact('settings', 'user'));
     }

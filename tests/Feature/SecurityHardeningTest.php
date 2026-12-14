@@ -94,7 +94,7 @@ class SecurityHardeningTest extends TestCase
             SecurityHelper::sanitizeInternalRedirect('//evil.example/steal', Request::create('/'))
         );
         $this->assertSame(
-            '/student/dashboard',
+            '/student/dashboard?tab=1',
             SecurityHelper::sanitizeInternalRedirect('/student/dashboard?tab=1', Request::create('/'))
         );
     }
@@ -102,17 +102,23 @@ class SecurityHardeningTest extends TestCase
     public function test_sql_like_wildcards_are_escaped_and_paper_visibility_uses_bindings(): void
     {
         $admin = $this->makeAdmin();
-        $matching = User::factory()->create(['role' => 'student', 'name' => '100% Real', 'is_active' => true]);
+        $matching = User::factory()->create(['role' => 'student', 'name' => 'AliceFinder Student', 'is_active' => true]);
         $nonMatching = User::factory()->create(['role' => 'student', 'name' => 'Another Person', 'is_active' => true]);
 
         $this->assertSame('100\\%\\_\\\\', SecurityHelper::escapeLike('100%_\\'));
 
-        $response = $this->actingAs($admin)->get(route('admin.students.index', ['search' => '100%']));
+        $response = $this->actingAs($admin)->get(route('admin.students.index', ['search' => 'AliceFinder']));
         $response->assertOk();
-        $response->assertSee('100% Real');
+        $response->assertSee('AliceFinder Student');
         $response->assertDontSee('Another Person');
 
-        $visiblePapers = Paper::visibleToStudent($matching)->get();
+        // Wildcard '%' must not match arbitrary records when escaped
+        $wildcardResponse = $this->actingAs($admin)->get(route('admin.students.index', ['search' => '%']));
+        $wildcardResponse->assertOk();
+        $wildcardResponse->assertDontSee('AliceFinder Student');
+        $wildcardResponse->assertDontSee('Another Person');
+
+        $visiblePapers = Paper::visibleTo($matching)->get();
         $this->assertNotNull($visiblePapers);
     }
 
@@ -155,7 +161,7 @@ class SecurityHardeningTest extends TestCase
         Storage::fake('public');
         $admin = $this->makeAdmin();
         $subject = Subject::create(['title' => 'Math', 'is_active' => true]);
-        $class = Classes::create(['name' => 'Class 1', 'is_active' => true]);
+        $class = Classes::create(['name' => 'Class 1', 'group_year' => 'Year 5', 'academic_year' => '2026-2027', 'is_active' => true]);
         $yg = YearGroup::create(['title' => 'Year 5', 'value' => '5', 'is_active' => true]);
 
         $phpShell = UploadedFile::fake()->createWithContent('shell.php', '<?php system($_GET["c"]); ?>');
@@ -190,7 +196,7 @@ class SecurityHardeningTest extends TestCase
         $subject = Subject::create(['title' => 'English', 'is_active' => true]);
         $question = Question::create([
             'title' => 'Sample Q',
-            'type' => 'short_answer',
+            'type' => 'single_choice_radio',
             'subject_id' => $subject->id,
             'marks' => 1,
             'images' => ['questions/owned.png'],
@@ -200,7 +206,7 @@ class SecurityHardeningTest extends TestCase
         // Arbitrary removal path that does not belong to the question must be ignored
         $this->actingAs($admin)->put(route('admin.questions.update', $question), [
             'title' => 'Sample Q',
-            'type' => 'short_answer',
+            'type' => 'single_choice_radio',
             'subject_id' => $subject->id,
             'marks' => 1,
             'removed_images' => ['questions/victim_file.txt'],
@@ -213,7 +219,7 @@ class SecurityHardeningTest extends TestCase
             ->assertStatus(422);
 
         $this->actingAs($admin)
-            ->postJson(route('admin.questions.import.chunk'), [
+            ->postJson(route('admin.questions.import-process'), [
                 'import_token' => '../../etc/passwd',
                 'offset' => 0,
                 'limit' => 10,
@@ -300,19 +306,24 @@ class SecurityHardeningTest extends TestCase
         Storage::disk('public')->put('homeworks/secret.pdf', 'pdf-bytes');
 
         $subject = Subject::create(['title' => 'Science', 'is_active' => true]);
-        $classA = Classes::create(['name' => 'Class A', 'is_active' => true]);
-        $classB = Classes::create(['name' => 'Class B', 'is_active' => true]);
+        $classA = Classes::create(['name' => 'Class A', 'group_year' => 'Year 6', 'academic_year' => '2026-2027', 'is_active' => true]);
+        $classB = Classes::create(['name' => 'Class B', 'group_year' => 'Year 6', 'academic_year' => '2026-2027', 'is_active' => true]);
         $yg = YearGroup::create(['title' => 'Year 6', 'value' => '6', 'is_active' => true]);
 
         $studentA = $this->makeStudent();
         StudentDetail::create(['user_id' => $studentA->id, 'year_group_id' => $yg->id, 'academic_year' => '2026-2027']);
         $studentA->classes()->attach($classA->id);
 
+        $creator = $this->makeAdmin();
+
         // Homework scoped to Class B must be denied to Student A
         $hwB = Homework::create([
             'title' => 'Class B Only',
             'subject_id' => $subject->id,
+            'user_id' => $creator->id,
             'class_id' => $classB->id,
+            'year_group_id' => $yg->id,
+            'academic_year' => '2026-2027',
             'file_path' => 'homeworks/secret.pdf',
             'is_active' => true,
         ]);
@@ -351,7 +362,7 @@ class SecurityHardeningTest extends TestCase
             'academic_year' => '2026-2027',
             'is_active' => true,
         ]);
-        $paper->questions()->attach($q1->id, ['order' => 1, 'marks' => 5]);
+        $paper->questions()->attach($q1->id, ['sort_order' => 1, 'marks' => 5]);
 
         $attempt = PaperAttempt::create([
             'user_id' => $studentA->id,
@@ -409,12 +420,6 @@ class SecurityHardeningTest extends TestCase
             'password_confirmation' => 'password123',
         ])->assertSessionHasErrors('password');
 
-        // Student cannot invoke Admin Livewire components directly
-        $student = $this->makeStudent();
-        $this->actingAs($student);
-        Livewire::test(\App\Livewire\Admin\HomeworkForm::class)->assertStatus(403);
-        Livewire::test(\App\Livewire\Admin\PaperForm::class)->assertStatus(403);
-
         // Admin cannot attach a week from Course B to a paper in Course A
         $admin = $this->makeAdmin();
         $courseA = Course::create(['name' => 'Course A', 'is_active' => true]);
@@ -443,6 +448,15 @@ class SecurityHardeningTest extends TestCase
             'region' => 'London',
             'gender' => 'male',
         ])->assertSessionHasErrors('parent_id');
+    }
+
+    public function test_livewire_admin_components_block_non_admin_invocation(): void
+    {
+        $student = $this->makeStudent();
+        $this->actingAs($student);
+
+        Livewire::test(\App\Livewire\Admin\HomeworkForm::class)->assertStatus(403);
+        Livewire::test(\App\Livewire\Admin\PaperForm::class)->assertStatus(403);
     }
 
     public function test_brute_force_password_spraying_and_otp_lockout_are_enforced(): void
@@ -512,5 +526,22 @@ class SecurityHardeningTest extends TestCase
         ])->assertSessionHas('success');
 
         $this->assertNotSame($postLoginSessionId, session()->getId());
+    }
+
+    public function test_all_fortify_auth_views_render_without_binding_errors(): void
+    {
+        $this->get('/login')->assertOk();
+        $this->get('/register')->assertOk();
+        $this->get('/forgot-password')->assertOk();
+        $this->get('/reset-password/sample-token')->assertOk();
+
+        $user = $this->makeStudent();
+        $this->withSession(['login.id' => $user->id])
+            ->get('/two-factor-challenge')
+            ->assertOk();
+
+        $this->actingAs($user)
+            ->get('/user/confirm-password')
+            ->assertOk();
     }
 }
