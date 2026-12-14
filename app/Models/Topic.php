@@ -36,8 +36,11 @@ class Topic extends Model
     {
         parent::boot();
 
+        // Recursively delete leaf-first so nested sub-subtopics never hit self-referential FK issues or stay orphaned.
         static::deleting(function ($topic) {
-            $topic->subTopics()->delete();
+            foreach ($topic->subTopics()->get() as $child) {
+                $child->delete();
+            }
         });
     }
 

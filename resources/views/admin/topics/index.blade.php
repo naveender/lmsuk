@@ -189,7 +189,10 @@
                                         <button type="button"
                                             class="subtopic-count-btn {{ $subCount > 0 ? 'has-subtopics' : 'no-subtopics' }}"
                                             id="subtopic-trigger-{{ $topic->id }}"
-                                            onclick="openSubtopicsModal({{ $topic->id }}, '{{ addslashes($topic->name) }}', '{{ addslashes($topic->code ?: '') }}')"
+                                            data-topic-id="{{ $topic->id }}"
+                                            data-topic-name="{{ $topic->name }}"
+                                            data-topic-code="{{ $topic->code ?: '' }}"
+                                            onclick="openSubtopicsModal(this)"
                                             title="Click to view & manage subtopics hierarchy">
                                             <div class="d-inline-flex align-items-center">
                                                 <i data-lucide="git-branch" class="subtopic-btn-icon mr-1"
@@ -214,9 +217,11 @@
                                                 <i data-lucide="pencil" style="width: 15px; height: 15px;"></i>
                                             </a>
 
-                                            <!-- Soft Delete Button -->
+                                            <!-- Delete Topic Button -->
                                             <button type="button" class="btn-table-action action-delete" title="Delete Topic"
-                                                onclick="confirmDeleteTopic('{{ route('topics.destroy', $topic->id) }}', '{{ addslashes($topic->name) }}')">
+                                                data-delete-url="{{ route('topics.destroy', $topic->id) }}"
+                                                data-topic-name="{{ $topic->name }}"
+                                                onclick="confirmDeleteTopic(this)">
                                                 <i data-lucide="trash-2" style="width: 15px; height: 15px;"></i>
                                             </button>
                                         </div>
@@ -369,7 +374,8 @@
                                         class="btn btn-sm btn-primary font-weight-bold px-3 d-flex align-items-center"
                                         id="subtopicSubmitBtn"
                                         style="border-radius: 8px; background: linear-gradient(135deg, #063080 0%, #1757C1 100%); border: none;">
-                                        <i data-lucide="check" style="width: 15px; height: 15px;" class="mr-1"></i>
+                                        <span id="subtopicSubmitBtnSpinner" class="spinner-border spinner-border-sm mr-1" style="display: none;" role="status" aria-hidden="true"></span>
+                                        <span id="subtopicSubmitBtnIcon" class="mr-1 d-inline-flex align-items-center"><i data-lucide="check" style="width: 15px; height: 15px;"></i></span>
                                         <span id="subtopicSubmitBtnText">Save Subtopic</span>
                                     </button>
                                 </div>
@@ -669,6 +675,7 @@
     <script>
         let activeTopicId = null;
         let activeTopicData = null;
+        let nodeLookupMap = {};
 
         document.addEventListener('DOMContentLoaded', function () {
             if (typeof lucide !== 'undefined') {
@@ -682,10 +689,17 @@
                     rowCheckboxes.forEach(cb => cb.checked = selectAll.checked);
                 });
             }
+
+            // Allow SweetAlert2 dialogs opened over #subtopicsModal to keep focus
+            document.addEventListener('focusin', function (e) {
+                if (e.target && e.target.closest && e.target.closest('.swal2-container')) {
+                    e.stopPropagation();
+                }
+            }, true);
         });
 
         function escapeHtml(text) {
-            if (!text) return '';
+            if (text === null || text === undefined) return '';
             return String(text)
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
@@ -694,10 +708,66 @@
                 .replace(/'/g, '&#039;');
         }
 
+        function setSubtopicSubmitLoading(isLoading, labelText = null) {
+            const btn = document.getElementById('subtopicSubmitBtn');
+            const spinner = document.getElementById('subtopicSubmitBtnSpinner');
+            const icon = document.getElementById('subtopicSubmitBtnIcon');
+            const textEl = document.getElementById('subtopicSubmitBtnText');
+
+            if (btn) btn.disabled = isLoading;
+            if (spinner) spinner.style.display = isLoading ? 'inline-block' : 'none';
+            if (icon) icon.style.display = isLoading ? 'none' : 'inline-flex';
+            if (textEl && labelText !== null) textEl.innerText = labelText;
+        }
+
+        function scrollModalBodyToTopAndFocus() {
+            const modalBody = document.querySelector('#subtopicsModal .modal-body');
+            if (modalBody) {
+                modalBody.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+            setTimeout(() => {
+                const nameInput = document.getElementById('subtopicFormName');
+                if (nameInput) nameInput.focus();
+            }, 120);
+        }
+
+        async function parseJsonErrorResponse(response, fallbackMessage) {
+            const data = await response.json().catch(() => null);
+            if (data && data.errors) {
+                const flatErrors = Object.values(data.errors).flat().join(' ');
+                if (flatErrors) return flatErrors;
+            }
+            if (data && data.message) {
+                return data.message;
+            }
+            return fallbackMessage;
+        }
+
         // Open Subtopics Modal & load tree
-        function openSubtopicsModal(topicId, topicName, topicCode) {
+        function openSubtopicsModal(topicOrId, legacyName = '', legacyCode = '') {
+            let topicId = topicOrId;
+            let topicName = legacyName;
+            let topicCode = legacyCode;
+
+            if (topicOrId && typeof topicOrId === 'object' && topicOrId.dataset) {
+                topicId = Number(topicOrId.dataset.topicId);
+                topicName = topicOrId.dataset.topicName || '';
+                topicCode = topicOrId.dataset.topicCode || '';
+            } else {
+                topicId = Number(topicOrId);
+            }
+
             activeTopicId = topicId;
+            activeTopicData = {
+                id: topicId,
+                name: topicName,
+                code: topicCode,
+                subject_id: null,
+                subtopics: []
+            };
+            nodeLookupMap = {};
             closeSubtopicForm();
+            populateParentSelect([], topicId, topicName);
 
             // Update modal title elements initially
             document.getElementById('subtopicsModalTitle').innerText = 'Subtopics: ' + topicName;
@@ -727,7 +797,8 @@
 
         // Fetch and render the subtopics tree
         function loadSubtopicsTree(topicId) {
-            const treeUrl = `{{ url('/admin/topics') }}/${topicId}/tree`;
+            const requestedTopicId = Number(topicId);
+            const treeUrl = `{{ url('/admin/topics') }}/${requestedTopicId}/tree`;
 
             fetch(treeUrl, {
                 headers: {
@@ -740,6 +811,9 @@
                     return response.json();
                 })
                 .then(data => {
+                    if (requestedTopicId !== Number(activeTopicId)) {
+                        return;
+                    }
                     if (data.success && data.topic) {
                         activeTopicData = data.topic;
                         renderTreeHierarchy(data.topic);
@@ -748,6 +822,9 @@
                     }
                 })
                 .catch(err => {
+                    if (requestedTopicId !== Number(activeTopicId)) {
+                        return;
+                    }
                     console.error('Tree loading error:', err);
                     document.getElementById('treeLoadingState').style.display = 'none';
                     document.getElementById('subtopicsTreeHierarchy').innerHTML = `
@@ -763,9 +840,11 @@
         // Render tree nodes recursively
         function renderTreeHierarchy(topicData) {
             document.getElementById('treeLoadingState').style.display = 'none';
+            nodeLookupMap = {};
 
             // Update header & root stats
             const totalCount = topicData.subtopics_count || 0;
+            document.getElementById('subtopicsModalTitle').innerText = 'Subtopics: ' + topicData.name;
             document.getElementById('rootTopicName').innerText = topicData.name;
             document.getElementById('rootTopicCodeBadge').innerText = topicData.code || ('ID #' + topicData.id);
             document.getElementById('rootTopicSubject').innerText = topicData.subject ? topicData.subject : 'Main Subject';
@@ -801,12 +880,11 @@
 
         // Recursive HTML generator for tree nodes
         function generateTreeNodeHtml(node) {
+            nodeLookupMap[node.id] = node;
             const hasChildren = node.children && node.children.length > 0;
             const childCount = hasChildren ? node.children.length : 0;
             const safeName = escapeHtml(node.name);
             const safeCode = escapeHtml(node.code || '');
-            const jsEscapedName = safeName.replace(/'/g, "\\'");
-            const jsEscapedCode = safeCode.replace(/'/g, "\\'");
 
             let html = `
                     <li class="tree-node-item" id="tree-node-${node.id}">
@@ -827,11 +905,13 @@
                                 </div>
                             </div>
                             <div class="tree-node-actions">
-
-                                <button type="button" class="tree-btn-action action-edit" title="Edit subtopic" onclick="editSubtopic(${node.id}, '${jsEscapedName}', '${jsEscapedCode}', ${node.parent || 'null'})">
+                                <button type="button" class="tree-btn-action action-add" title="Add child subtopic" onclick="openAddSubtopicForNode(${node.id})">
+                                    <i data-lucide="plus" style="width: 13px; height: 13px;"></i>
+                                </button>
+                                <button type="button" class="tree-btn-action action-edit" title="Edit subtopic" onclick="editSubtopicById(${node.id})">
                                     <i data-lucide="pencil" style="width: 13px; height: 13px;"></i>
                                 </button>
-                                <button type="button" class="tree-btn-action action-delete" title="Delete subtopic" onclick="deleteSubtopic(${node.id}, '${jsEscapedName}')">
+                                <button type="button" class="tree-btn-action action-delete" title="Delete subtopic" onclick="deleteSubtopicById(${node.id})">
                                     <i data-lucide="trash-2" style="width: 13px; height: 13px;"></i>
                                 </button>
                             </div>
@@ -850,8 +930,8 @@
             return html;
         }
 
-        // Populate Parent Dropdown
-        function populateParentSelect(subtopics, rootId, rootName) {
+        // Populate Parent Dropdown (excluding a node & its descendants while editing to prevent cycles)
+        function populateParentSelect(subtopics, rootId, rootName, excludeNodeId = null) {
             const select = document.getElementById('subtopicFormParentId');
             if (!select) return;
 
@@ -859,6 +939,9 @@
 
             function appendOptions(nodes, depth = 1) {
                 nodes.forEach(node => {
+                    if (excludeNodeId && Number(node.id) === Number(excludeNodeId)) {
+                        return;
+                    }
                     const prefix = '&nbsp;&nbsp;&nbsp;&nbsp;'.repeat(depth) + '└── ';
                     options += `<option value="${node.id}">${prefix}${escapeHtml(node.name)}</option>`;
                     if (node.children && node.children.length > 0) {
@@ -867,7 +950,7 @@
                 });
             }
 
-            appendOptions(subtopics);
+            appendOptions(subtopics || []);
             select.innerHTML = options;
         }
 
@@ -881,27 +964,43 @@
             }
         }
 
+        function openAddSubtopicForNode(nodeId) {
+            const node = nodeLookupMap[nodeId];
+            if (!node) return;
+            openAddSubtopicForm(node.id, node.name);
+        }
+
         function openAddSubtopicForm(parentId = null, parentName = '') {
             const panel = document.getElementById('subtopicFormPanel');
             document.getElementById('subtopicEditId').value = '';
             document.getElementById('subtopicFormName').value = '';
             document.getElementById('subtopicFormCode').value = '';
 
+            if (activeTopicData) {
+                populateParentSelect(activeTopicData.subtopics || [], activeTopicData.id, activeTopicData.name);
+            }
+
             const parentSelect = document.getElementById('subtopicFormParentId');
             if (parentSelect) {
-                parentSelect.value = parentId ? parentId : activeTopicId;
+                parentSelect.value = parentId ? String(parentId) : String(activeTopicId || '');
             }
 
             document.getElementById('subtopicFormTitle').innerHTML = `
                         <i data-lucide="plus-circle" class="mr-1 text-primary" style="width: 16px; height: 16px;"></i>
                         <span>${parentId ? `Add Child Subtopic under "${escapeHtml(parentName)}"` : 'Add New Subtopic'}</span>
                     `;
-            document.getElementById('subtopicSubmitBtnText').innerText = 'Add Subtopic';
+            setSubtopicSubmitLoading(false, 'Add Subtopic');
             document.getElementById('btnToggleAddText').innerText = 'Close Form';
 
             panel.style.display = 'block';
             if (typeof lucide !== 'undefined') lucide.createIcons();
-            document.getElementById('subtopicFormName').focus();
+            scrollModalBodyToTopAndFocus();
+        }
+
+        function editSubtopicById(subtopicId) {
+            const node = nodeLookupMap[subtopicId];
+            if (!node) return;
+            editSubtopic(node.id, node.name, node.code || '', node.parent);
         }
 
         function editSubtopic(subtopicId, name, code, parentId) {
@@ -910,21 +1009,25 @@
             document.getElementById('subtopicFormName').value = name;
             document.getElementById('subtopicFormCode').value = code || '';
 
+            if (activeTopicData) {
+                populateParentSelect(activeTopicData.subtopics || [], activeTopicData.id, activeTopicData.name, subtopicId);
+            }
+
             const parentSelect = document.getElementById('subtopicFormParentId');
             if (parentSelect) {
-                parentSelect.value = parentId ? parentId : activeTopicId;
+                parentSelect.value = parentId ? String(parentId) : String(activeTopicId || '');
             }
 
             document.getElementById('subtopicFormTitle').innerHTML = `
                         <i data-lucide="pencil" class="mr-1 text-warning" style="width: 16px; height: 16px;"></i>
                         <span>Edit Subtopic: ${escapeHtml(name)}</span>
                     `;
-            document.getElementById('subtopicSubmitBtnText').innerText = 'Update Subtopic';
+            setSubtopicSubmitLoading(false, 'Update Subtopic');
             document.getElementById('btnToggleAddText').innerText = 'Close Form';
 
             panel.style.display = 'block';
             if (typeof lucide !== 'undefined') lucide.createIcons();
-            document.getElementById('subtopicFormName').focus();
+            scrollModalBodyToTopAndFocus();
         }
 
         function closeSubtopicForm() {
@@ -932,10 +1035,11 @@
             if (panel) panel.style.display = 'none';
             const toggleText = document.getElementById('btnToggleAddText');
             if (toggleText) toggleText.innerText = 'Add Subtopic';
+            setSubtopicSubmitLoading(false, 'Save Subtopic');
         }
 
         // Submit inline form (Create or Update)
-        function handleSubtopicFormSubmit(e) {
+        async function handleSubtopicFormSubmit(e) {
             e.preventDefault();
 
             const editId = document.getElementById('subtopicEditId').value;
@@ -944,7 +1048,11 @@
             const parentId = document.getElementById('subtopicFormParentId').value;
 
             if (!name) {
-                alert('Please enter a subtopic name.');
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({ icon: 'warning', title: 'Required', text: 'Please enter a subtopic name.' });
+                } else {
+                    alert('Please enter a subtopic name.');
+                }
                 return;
             }
 
@@ -952,62 +1060,63 @@
             const url = isEdit ? `{{ url('/admin/topics') }}/${editId}` : `{{ route('topics.store') }}`;
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
 
-            const submitBtn = document.getElementById('subtopicSubmitBtn');
-            submitBtn.disabled = true;
-            submitBtn.innerHTML = `<span class="spinner-border spinner-border-sm mr-1"></span> Saving...`;
+            setSubtopicSubmitLoading(true, 'Saving...');
 
             const payload = {
                 name: name,
                 topic_code: code,
-                parent_id: parentId ? parentId : activeTopicId,
+                parent_id: parentId ? Number(parentId) : Number(activeTopicId),
                 subject_id: activeTopicData ? activeTopicData.subject_id : null
             };
 
-            fetch(url, {
-                method: isEdit ? 'PUT' : 'POST',
-                headers: {
-                    'X-CSRF-TOKEN': csrfToken,
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest'
-                },
-                body: JSON.stringify(payload)
-            })
-                .then(response => {
-                    if (!response.ok) {
-                        return response.json().then(err => { throw err; });
-                    }
-                    return response.json();
-                })
-                .then(data => {
-                    submitBtn.disabled = false;
-                    submitBtn.innerHTML = `<i data-lucide="check" style="width: 15px; height: 15px;" class="mr-1"></i> Saved!`;
-
-                    if (typeof Swal !== 'undefined') {
-                        Swal.fire({
-                            toast: true,
-                            position: 'top-end',
-                            icon: 'success',
-                            title: data.message || (isEdit ? 'Subtopic updated!' : 'Subtopic added!'),
-                            showConfirmButton: false,
-                            timer: 2000
-                        });
-                    }
-
-                    closeSubtopicForm();
-                    loadSubtopicsTree(activeTopicId);
-                })
-                .catch(err => {
-                    submitBtn.disabled = false;
-                    submitBtn.innerHTML = `<i data-lucide="check" style="width: 15px; height: 15px;" class="mr-1"></i> Save Subtopic`;
-                    console.error('Save error:', err);
-                    const msg = (err && err.message) ? err.message : 'Failed to save subtopic. Please check your input.';
-                    if (typeof Swal !== 'undefined') {
-                        Swal.fire({ icon: 'error', title: 'Error', text: msg });
-                    } else {
-                        alert(msg);
-                    }
+            try {
+                const response = await fetch(url, {
+                    method: isEdit ? 'PUT' : 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': csrfToken,
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: JSON.stringify(payload)
                 });
+
+                if (!response.ok) {
+                    const msg = await parseJsonErrorResponse(response, 'Failed to save subtopic.');
+                    throw new Error(msg);
+                }
+
+                const data = await response.json();
+
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'success',
+                        title: data.message || (isEdit ? 'Subtopic updated!' : 'Subtopic added!'),
+                        showConfirmButton: false,
+                        timer: 2000
+                    });
+                }
+
+                closeSubtopicForm();
+                loadSubtopicsTree(activeTopicId);
+            } catch (err) {
+                setSubtopicSubmitLoading(false, isEdit ? 'Update Subtopic' : 'Add Subtopic');
+                console.error('Save error:', err);
+                const msg = (err && err.message) ? err.message : 'Failed to save subtopic. Please check your input.';
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({ icon: 'error', title: 'Error', text: msg });
+                } else {
+                    alert(msg);
+                }
+            }
+        }
+
+        function deleteSubtopicById(subtopicId) {
+            const node = nodeLookupMap[subtopicId];
+            if (!node) return;
+            deleteSubtopic(node.id, node.name);
         }
 
         // Delete subtopic with SweetAlert
@@ -1040,43 +1149,46 @@
             }
         }
 
-        function executeSubtopicDelete(subtopicId) {
+        async function executeSubtopicDelete(subtopicId) {
             const url = `{{ url('/admin/topics') }}/${subtopicId}`;
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
 
-            fetch(url, {
-                method: 'DELETE',
-                headers: {
-                    'X-CSRF-TOKEN': csrfToken,
-                    'Accept': 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest'
-                }
-            })
-                .then(response => {
-                    if (!response.ok) throw new Error('Deletion failed');
-                    return response.json();
-                })
-                .then(data => {
-                    if (typeof Swal !== 'undefined') {
-                        Swal.fire({
-                            toast: true,
-                            position: 'top-end',
-                            icon: 'success',
-                            title: data.message || 'Subtopic removed.',
-                            showConfirmButton: false,
-                            timer: 2000
-                        });
-                    }
-                    loadSubtopicsTree(activeTopicId);
-                })
-                .catch(err => {
-                    console.error('Delete error:', err);
-                    if (typeof Swal !== 'undefined') {
-                        Swal.fire({ icon: 'error', title: 'Error', text: 'Could not delete subtopic.' });
-                    } else {
-                        alert('Could not delete subtopic.');
+            try {
+                const response = await fetch(url, {
+                    method: 'DELETE',
+                    headers: {
+                        'X-CSRF-TOKEN': csrfToken,
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
                     }
                 });
+
+                if (!response.ok) {
+                    const msg = await parseJsonErrorResponse(response, 'Could not delete subtopic.');
+                    throw new Error(msg);
+                }
+
+                const data = await response.json();
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'success',
+                        title: data.message || 'Subtopic removed.',
+                        showConfirmButton: false,
+                        timer: 2000
+                    });
+                }
+                closeSubtopicForm();
+                loadSubtopicsTree(activeTopicId);
+            } catch (err) {
+                console.error('Delete error:', err);
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({ icon: 'error', title: 'Error', text: err.message || 'Could not delete subtopic.' });
+                } else {
+                    alert(err.message || 'Could not delete subtopic.');
+                }
+            }
         }
 
         // Update main table count badge
@@ -1102,11 +1214,19 @@
         }
 
         // Main Topic delete handler
-        function confirmDeleteTopic(deleteUrl, title) {
+        function confirmDeleteTopic(triggerOrUrl, legacyTitle = '') {
+            let deleteUrl = triggerOrUrl;
+            let title = legacyTitle;
+
+            if (triggerOrUrl && typeof triggerOrUrl === 'object' && triggerOrUrl.dataset) {
+                deleteUrl = triggerOrUrl.dataset.deleteUrl || '';
+                title = triggerOrUrl.dataset.topicName || 'this topic';
+            }
+
             if (typeof Swal !== 'undefined') {
                 Swal.fire({
                     title: 'Delete Topic?',
-                    html: `Are you sure you want to delete topic <strong>${title}</strong>? All associated subtopics will also be deleted.`,
+                    html: `Are you sure you want to delete topic <strong>${escapeHtml(title)}</strong>? All associated subtopics will also be deleted.`,
                     icon: 'warning',
                     showCancelButton: true,
                     confirmButtonColor: '#FA2833',
@@ -1119,48 +1239,53 @@
                         cancelButton: 'btn btn-secondary font-weight-bold px-2 py-1 mr-1'
                     },
                     buttonsStyling: false
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        Swal.fire({
-                            title: 'Deleting...',
-                            text: 'Please wait...',
-                            allowOutsideClick: false,
-                            showConfirmButton: false,
-                            didOpen: () => {
-                                Swal.showLoading();
-                            }
-                        });
+                }).then(async (result) => {
+                    if (!result.isConfirmed) return;
 
-                        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
+                    Swal.fire({
+                        title: 'Deleting...',
+                        text: 'Please wait...',
+                        allowOutsideClick: false,
+                        showConfirmButton: false,
+                        didOpen: () => {
+                            Swal.showLoading();
+                        }
+                    });
 
-                        fetch(deleteUrl, {
+                    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
+
+                    try {
+                        const response = await fetch(deleteUrl, {
                             method: 'DELETE',
                             headers: {
                                 'X-CSRF-TOKEN': csrfToken,
                                 'Accept': 'application/json',
-                                'Content-Type': 'application/json'
+                                'Content-Type': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest'
                             }
-                        })
-                            .then(response => {
-                                if (response.ok) {
-                                    return response.json();
-                                }
-                                throw new Error('Network response was not ok');
-                            })
-                            .then(data => {
-                                Swal.fire({
-                                    icon: 'success',
-                                    title: 'Deleted!',
-                                    text: data.message || 'Topic deleted successfully.',
-                                    timer: 1500,
-                                    showConfirmButton: false
-                                }).then(() => {
-                                    window.location.reload();
-                                });
-                            })
-                            .catch(() => {
-                                executeTopicDelete(deleteUrl);
-                            });
+                        });
+
+                        if (!response.ok) {
+                            const msg = await parseJsonErrorResponse(response, 'Could not delete topic.');
+                            throw new Error(msg);
+                        }
+
+                        const data = await response.json();
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Deleted!',
+                            text: data.message || 'Topic deleted successfully.',
+                            timer: 1400,
+                            showConfirmButton: false
+                        }).then(() => {
+                            window.location.reload();
+                        });
+                    } catch (err) {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Deletion Failed',
+                            text: err.message || 'Could not delete topic.'
+                        });
                     }
                 });
             } else {

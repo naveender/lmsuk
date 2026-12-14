@@ -1,4 +1,4 @@
-<div>
+<div x-on:paper-form-toast.window="if (typeof Swal !== 'undefined') { Swal.fire({ toast: true, position: 'top-end', icon: $event.detail.icon || 'success', title: $event.detail.message || 'Done!', showConfirmButton: false, timer: 2600, timerProgressBar: true }); }">
     @push('styles')
         <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
         <link rel="stylesheet" type="text/css"
@@ -192,6 +192,56 @@
             .paper-type-tile.type-quiz.active .check-badge {
                 background: #2477F9;
             }
+
+            /* Instant Inline Topic / Subtopic Creation */
+            .btn-quick-taxonomy {
+                border: 1px solid #C7D7FE;
+                background: #EEF2FF;
+                color: #3730A3;
+                border-radius: 999px;
+                padding: 2px 9px;
+                font-size: 11px;
+                font-weight: 700;
+                line-height: 1.4;
+                cursor: pointer;
+                transition: all 0.16s ease;
+                white-space: nowrap;
+            }
+
+            .btn-quick-taxonomy:hover,
+            .btn-quick-taxonomy.active {
+                background: #2477F9;
+                border-color: #2477F9;
+                color: #ffffff;
+            }
+
+            .quick-taxonomy-drawer {
+                background: #F8FAFC;
+                border: 1px solid #DBEAFE;
+                border-left: 4px solid #2477F9;
+                border-radius: 10px;
+                padding: 14px 16px;
+                margin-bottom: 16px;
+            }
+
+            body.dark-layout .btn-quick-taxonomy {
+                background: rgba(36, 119, 249, 0.16);
+                border-color: rgba(96, 165, 250, 0.4);
+                color: #93C5FD;
+            }
+
+            body.dark-layout .btn-quick-taxonomy:hover,
+            body.dark-layout .btn-quick-taxonomy.active {
+                background: #2477F9;
+                border-color: #2477F9;
+                color: #ffffff;
+            }
+
+            body.dark-layout .quick-taxonomy-drawer {
+                background: #1E293B;
+                border-color: #334155;
+                border-left-color: #3B82F6;
+            }
         </style>
     @endpush
 
@@ -356,7 +406,15 @@
                             <!-- Topic selection -->
                             <div class="col-md-4">
                                 <div class="form-group mb-2">
-                                    <label for="topic_id" class="font-weight-bold text-dark">Topic</label>
+                                    <div class="d-flex align-items-center justify-content-between mb-25">
+                                        <label for="topic_id" class="font-weight-bold text-dark mb-0">Topic</label>
+                                        <button type="button"
+                                            class="btn-quick-taxonomy {{ $showCreateTopic ? 'active' : '' }}"
+                                            wire:click="toggleCreateTopic"
+                                            title="Create and assign a new topic">
+                                            + New Topic
+                                        </button>
+                                    </div>
                                     <div wire:ignore x-data="{
                                         value: @entangle('topic_id').live,
                                         options: @entangle('topics'),
@@ -377,7 +435,7 @@
                                                 this.rebuildOptions(newOptions);
                                             });
                                             this.$watch('value', (val) => {
-                                                select.val(val).trigger('change.select2');
+                                                select.val(val ? String(val) : '').trigger('change.select2');
                                             });
                                         },
                                         rebuildOptions(opts) {
@@ -389,7 +447,7 @@
                                                     select.append(option);
                                                 });
                                             }
-                                            select.val(this.value).trigger('change.select2');
+                                            select.val(this.value ? String(this.value) : '').trigger('change.select2');
                                         }
                                     }">
                                         <select x-ref="select" id="topic_id" class="form-control select2">
@@ -404,7 +462,15 @@
                             <!-- Subtopic selection -->
                             <div class="col-md-4">
                                 <div class="form-group mb-2">
-                                    <label for="subtopic_id" class="font-weight-bold text-dark">Subtopic</label>
+                                    <div class="d-flex align-items-center justify-content-between mb-25">
+                                        <label for="subtopic_id" class="font-weight-bold text-dark mb-0">Subtopic</label>
+                                        <button type="button"
+                                            class="btn-quick-taxonomy {{ $showCreateSubtopic ? 'active' : '' }}"
+                                            wire:click="toggleCreateSubtopic"
+                                            title="Create and assign a new subtopic">
+                                            + New Subtopic
+                                        </button>
+                                    </div>
                                     <div wire:ignore x-data="{
                                         value: @entangle('subtopic_id').live,
                                         options: @entangle('subtopics'),
@@ -425,7 +491,7 @@
                                                 this.rebuildOptions(newOptions);
                                             });
                                             this.$watch('value', (val) => {
-                                                select.val(val).trigger('change.select2');
+                                                select.val(val ? String(val) : '').trigger('change.select2');
                                             });
                                         },
                                         rebuildOptions(opts) {
@@ -437,7 +503,7 @@
                                                     select.append(option);
                                                 });
                                             }
-                                            select.val(this.value).trigger('change.select2');
+                                            select.val(this.value ? String(this.value) : '').trigger('change.select2');
                                         }
                                     }">
                                         <select x-ref="select" id="subtopic_id" class="form-control select2">
@@ -449,6 +515,160 @@
                                 </div>
                             </div>
                         </div>
+
+                        @if($showCreateTopic)
+                            @php
+                                $activeSubjectObj = $subjects->firstWhere('id', (int) $subject_id);
+                            @endphp
+                            <div class="quick-taxonomy-drawer" wire:key="drawer-create-topic">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <div class="d-flex flex-wrap align-items-center" style="gap: 8px;">
+                                        <span class="font-weight-bold text-primary font-medium-1">
+                                            <i class="feather icon-folder-plus mr-25"></i> Create &amp; Assign New Topic
+                                        </span>
+                                        @if($activeSubjectObj)
+                                            <span class="badge badge-light-primary font-small-2">Subject: {{ $activeSubjectObj->title }}</span>
+                                        @else
+                                            <span class="badge badge-light-warning font-small-2">Select a Subject first</span>
+                                        @endif
+                                    </div>
+                                    <button type="button" class="close text-dark" wire:click="toggleCreateTopic" aria-label="Close">
+                                        <span aria-hidden="true">&times;</span>
+                                    </button>
+                                </div>
+
+                                @if(!$subject_id)
+                                    <div class="alert alert-warning py-50 px-1 mb-1 font-small-3">
+                                        <i class="feather icon-alert-circle mr-25"></i>
+                                        Please select a <strong>Subject</strong> above first so the new topic can be linked to it.
+                                    </div>
+                                @endif
+
+                                <div class="row">
+                                    <div class="col-md-5">
+                                        <div class="form-group mb-1">
+                                            <label for="new_topic_name" class="font-small-3 font-weight-bold text-dark">Topic Name <span class="text-danger">*</span></label>
+                                            <input type="text" id="new_topic_name" class="form-control form-control-sm"
+                                                placeholder="e.g. Algebra"
+                                                wire:model.defer="new_topic_name"
+                                                wire:keydown.enter.prevent="createTopic">
+                                            @error('new_topic_name') <span class="text-danger font-small-2 d-block mt-25">{{ $message }}</span> @enderror
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-group mb-1">
+                                            <label for="new_topic_code" class="font-small-3 font-weight-bold text-dark">Code (Optional)</label>
+                                            <input type="text" id="new_topic_code" class="form-control form-control-sm"
+                                                placeholder="e.g. ALG-01"
+                                                wire:model.defer="new_topic_code"
+                                                wire:keydown.enter.prevent="createTopic">
+                                            @error('new_topic_code') <span class="text-danger font-small-2 d-block mt-25">{{ $message }}</span> @enderror
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-group mb-1">
+                                            <label for="new_initial_subtopic_name" class="font-small-3 font-weight-bold text-dark">Subtopic Name (Optional)</label>
+                                            <input type="text" id="new_initial_subtopic_name" class="form-control form-control-sm"
+                                                placeholder="e.g. Linear Equations"
+                                                wire:model.defer="new_initial_subtopic_name"
+                                                wire:keydown.enter.prevent="createTopic">
+                                            @error('new_initial_subtopic_name') <span class="text-danger font-small-2 d-block mt-25">{{ $message }}</span> @enderror
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex flex-wrap justify-content-between align-items-center mt-50" style="gap: 8px;">
+                                    <small class="text-muted">Optionally add a subtopic to create &amp; assign both in one step.</small>
+                                    <div class="d-flex align-items-center" style="gap: 8px;">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" wire:click="toggleCreateTopic">
+                                            Cancel
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-primary font-weight-bold"
+                                            wire:click="createTopic" wire:loading.attr="disabled" wire:target="createTopic">
+                                            <span wire:loading.remove wire:target="createTopic">
+                                                <i class="feather icon-check mr-25"></i> Create &amp; Assign Topic
+                                            </span>
+                                            <span wire:loading wire:target="createTopic">
+                                                <span class="spinner-border spinner-border-sm mr-25" role="status"></span> Creating...
+                                            </span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        @endif
+
+                        @if($showCreateSubtopic)
+                            @php
+                                $activeTopicObj = collect($topics)->firstWhere('id', (int) $topic_id);
+                            @endphp
+                            <div class="quick-taxonomy-drawer" wire:key="drawer-create-subtopic">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <div class="d-flex flex-wrap align-items-center" style="gap: 8px;">
+                                        <span class="font-weight-bold text-primary font-medium-1">
+                                            <i class="feather icon-git-branch mr-25"></i> Create &amp; Assign New Subtopic
+                                        </span>
+                                        @if($activeTopicObj)
+                                            <span class="badge badge-light-primary font-small-2">Topic: {{ $activeTopicObj['name'] }}</span>
+                                        @else
+                                            <span class="badge badge-light-warning font-small-2">Select a Topic first</span>
+                                        @endif
+                                    </div>
+                                    <button type="button" class="close text-dark" wire:click="toggleCreateSubtopic" aria-label="Close">
+                                        <span aria-hidden="true">&times;</span>
+                                    </button>
+                                </div>
+
+                                @if(!$topic_id)
+                                    <div class="alert alert-warning py-50 px-1 mb-1 font-small-3 d-flex flex-wrap justify-content-between align-items-center" style="gap: 8px;">
+                                        <span>
+                                            <i class="feather icon-alert-circle mr-25"></i>
+                                            Select an existing <strong>Topic</strong> first, or create a new Topic &amp; Subtopic together.
+                                        </span>
+                                        <button type="button" class="btn btn-sm btn-outline-primary font-weight-bold" wire:click="toggleCreateTopic">
+                                            + Create New Topic Instead
+                                        </button>
+                                    </div>
+                                @endif
+
+                                <div class="row">
+                                    <div class="col-md-8">
+                                        <div class="form-group mb-1">
+                                            <label for="new_subtopic_name" class="font-small-3 font-weight-bold text-dark">Subtopic Name <span class="text-danger">*</span></label>
+                                            <input type="text" id="new_subtopic_name" class="form-control form-control-sm"
+                                                placeholder="e.g. Quadratic Equations"
+                                                wire:model.defer="new_subtopic_name"
+                                                wire:keydown.enter.prevent="createSubtopic">
+                                            @error('new_subtopic_name') <span class="text-danger font-small-2 d-block mt-25">{{ $message }}</span> @enderror
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-group mb-1">
+                                            <label for="new_subtopic_code" class="font-small-3 font-weight-bold text-dark">Code (Optional)</label>
+                                            <input type="text" id="new_subtopic_code" class="form-control form-control-sm"
+                                                placeholder="e.g. SUB-01"
+                                                wire:model.defer="new_subtopic_code"
+                                                wire:keydown.enter.prevent="createSubtopic">
+                                            @error('new_subtopic_code') <span class="text-danger font-small-2 d-block mt-25">{{ $message }}</span> @enderror
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex justify-content-end align-items-center mt-50" style="gap: 8px;">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" wire:click="toggleCreateSubtopic">
+                                        Cancel
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-primary font-weight-bold"
+                                        wire:click="createSubtopic" wire:loading.attr="disabled" wire:target="createSubtopic">
+                                        <span wire:loading.remove wire:target="createSubtopic">
+                                            <i class="feather icon-check mr-25"></i> Create &amp; Assign Subtopic
+                                        </span>
+                                        <span wire:loading wire:target="createSubtopic">
+                                            <span class="spinner-border spinner-border-sm mr-25" role="status"></span> Creating...
+                                        </span>
+                                    </button>
+                                </div>
+                            </div>
+                        @endif
 
                         <!-- Class, Year & Academic Year selection Grid -->
                         <div class="row">

@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Topic;
 use App\Models\Subject;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class TopicController extends Controller
 {
@@ -114,17 +116,26 @@ class TopicController extends Controller
             'topic_code' => 'nullable|string|max:255',
             'name' => 'required|string|max:255',
             'parent_id' => 'nullable|integer',
+            'subject_id' => 'nullable|integer|exists:subjects,id',
             'thumbnail' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
         ]);
 
-        $slug = \Illuminate\Support\Str::slug($request->name);
-        
-        // Ensure slug is unique
-        $originalSlug = $slug;
-        $count = 1;
-        while (Topic::where('slug', $slug)->exists()) {
-            $slug = $originalSlug . '-' . $count;
-            $count++;
+        $parentId = ($request->filled('parent_id') && (int) $request->parent_id > 0)
+            ? (int) $request->parent_id
+            : null;
+
+        $parentTopic = null;
+        if ($parentId !== null) {
+            $parentTopic = Topic::find($parentId);
+            if (! $parentTopic) {
+                if ($request->ajax() || $request->wantsJson()) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Selected parent topic was not found.',
+                    ], 422);
+                }
+                return redirect()->back()->withInput()->withErrors(['parent_id' => 'Selected parent topic was not found.']);
+            }
         }
 
         $thumbnailPath = null;
@@ -132,29 +143,24 @@ class TopicController extends Controller
             $thumbnailPath = $request->file('thumbnail')->store('topics', 'public');
         }
 
-        $parentId = $request->parent_id == 0 ? null : $request->parent_id;
-        $subjectId = $request->subject_id;
-        if (!$subjectId && $parentId) {
-            $parentTopic = Topic::find($parentId);
-            if ($parentTopic) {
-                $subjectId = $parentTopic->subject_id;
-            }
-        }
+        $subjectId = $request->filled('subject_id')
+            ? (int) $request->subject_id
+            : ($parentTopic?->subject_id);
 
         $newTopic = Topic::create([
-            'code' => $request->topic_code,
-            'name' => $request->name,
+            'code' => $request->filled('topic_code') ? trim($request->topic_code) : null,
+            'name' => trim($request->name),
             'parent' => $parentId,
             'subject_id' => $subjectId,
-            'slug' => $slug,
+            'slug' => $this->generateUniqueSlug($request->name),
             'thumbnail' => $thumbnailPath,
         ]);
 
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([
                 'success' => true,
-                'message' => 'Subtopic created successfully.',
-                'topic' => $this->formatTopicNode($newTopic)
+                'message' => $parentId ? 'Subtopic created successfully.' : 'Topic created successfully.',
+                'topic' => $this->formatTopicNode($newTopic),
             ]);
         }
 
@@ -174,31 +180,58 @@ class TopicController extends Controller
             'topic_code' => 'nullable|string|max:255',
             'name' => 'required|string|max:255',
             'parent_id' => 'nullable|integer',
+            'subject_id' => 'nullable|integer|exists:subjects,id',
             'thumbnail' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
         ]);
+
+        $parentId = $topic->parent;
+        $parentTopic = null;
+        if ($request->has('parent_id')) {
+            $parentId = ($request->parent_id && (int) $request->parent_id > 0) ? (int) $request->parent_id : null;
+            if ($parentId !== null) {
+                $blockedIds = array_merge([$topic->id], $this->collectDescendantIds($topic));
+                if (in_array($parentId, $blockedIds, true)) {
+                    if ($request->ajax() || $request->wantsJson()) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'A subtopic cannot be nested inside itself or its own children.',
+                        ], 422);
+                    }
+                    return redirect()->back()->withInput()->withErrors(['parent_id' => 'A topic cannot be nested inside itself.']);
+                }
+
+                $parentTopic = Topic::find($parentId);
+                if (! $parentTopic) {
+                    if ($request->ajax() || $request->wantsJson()) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Selected parent topic was not found.',
+                        ], 422);
+                    }
+                    return redirect()->back()->withInput()->withErrors(['parent_id' => 'Selected parent topic was not found.']);
+                }
+            }
+        }
 
         $thumbnailPath = $topic->thumbnail;
         if ($request->hasFile('thumbnail')) {
             $thumbnailPath = $request->file('thumbnail')->store('topics', 'public');
         }
 
-        $slug = $topic->slug;
-        if ($request->name !== $topic->name) {
-            $slug = \Illuminate\Support\Str::slug($request->name);
-            $originalSlug = $slug;
-            $count = 1;
-            while (Topic::where('slug', $slug)->where('id', '!=', $topic->id)->exists()) {
-                $slug = $originalSlug . '-' . $count;
-                $count++;
-            }
-        }
+        $trimmedName = trim($request->name);
+        $slug = $trimmedName !== $topic->name
+            ? $this->generateUniqueSlug($trimmedName, $topic->id)
+            : $topic->slug;
 
-        $parentId = $request->has('parent_id') ? ($request->parent_id == 0 ? null : $request->parent_id) : $topic->parent;
-        $subjectId = $request->has('subject_id') ? $request->subject_id : $topic->subject_id;
+        $subjectId = $request->has('subject_id')
+            ? ($request->filled('subject_id') ? (int) $request->subject_id : $parentTopic?->subject_id)
+            : $topic->subject_id;
 
         $topic->update([
-            'code' => $request->topic_code ?? $topic->code,
-            'name' => $request->name,
+            'code' => $request->has('topic_code')
+                ? ($request->filled('topic_code') ? trim($request->topic_code) : null)
+                : $topic->code,
+            'name' => $trimmedName,
             'parent' => $parentId,
             'subject_id' => $subjectId,
             'slug' => $slug,
@@ -208,25 +241,68 @@ class TopicController extends Controller
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([
                 'success' => true,
-                'message' => 'Subtopic updated successfully.',
-                'topic' => $this->formatTopicNode($topic)
+                'message' => $parentId ? 'Subtopic updated successfully.' : 'Topic updated successfully.',
+                'topic' => $this->formatTopicNode($topic->fresh()),
             ]);
         }
 
         return redirect()->route('topics')->with('success', 'Topic updated successfully.');
     }
 
-    public function destroy(Topic $topic)
+    public function destroy(Request $request, Topic $topic)
     {
-        $topic->delete();
+        $isSubtopic = ! empty($topic->parent);
 
-        if ($request->ajax() || $request->wantsJson() || request()->ajax() || request()->wantsJson()) {
+        try {
+            DB::transaction(function () use ($topic) {
+                $topic->delete();
+            });
+        } catch (\Throwable $e) {
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Failed to delete ' . ($isSubtopic ? 'subtopic' : 'topic') . ': ' . $e->getMessage(),
+                ], 500);
+            }
+
+            return redirect()->route('topics')->with('error', 'Failed to delete topic: ' . $e->getMessage());
+        }
+
+        $successMessage = $isSubtopic ? 'Subtopic deleted successfully.' : 'Topic deleted successfully.';
+
+        if ($request->ajax() || $request->wantsJson()) {
             return response()->json([
                 'success' => true,
-                'message' => 'Topic deleted successfully.'
+                'message' => $successMessage,
             ]);
         }
 
-        return redirect()->route('topics')->with('success', 'Topic deleted successfully.');
+        return redirect()->route('topics')->with('success', $successMessage);
+    }
+
+    private function generateUniqueSlug(string $name, ?int $ignoreId = null): string
+    {
+        $baseSlug = Str::slug(trim($name)) ?: 'topic';
+        $slug = $baseSlug;
+        $count = 1;
+
+        while (Topic::where('slug', $slug)
+            ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
+            ->exists()) {
+            $slug = $baseSlug . '-' . $count++;
+        }
+
+        return $slug;
+    }
+
+    private function collectDescendantIds(Topic $topic): array
+    {
+        $ids = [];
+        foreach ($topic->subTopics()->get() as $child) {
+            $ids[] = $child->id;
+            $ids = array_merge($ids, $this->collectDescendantIds($child));
+        }
+
+        return $ids;
     }
 }

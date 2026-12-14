@@ -13,6 +13,7 @@ use App\Models\YearGroup;
 use App\Models\AcademicYear;
 use App\Models\Course;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class PaperForm extends Component
 {
@@ -33,6 +34,16 @@ class PaperForm extends Component
     public $academic_year = '';
     public $topics = [];
     public $subtopics = [];
+
+    // Inline real-time Topic / Subtopic creation state
+    public $showCreateTopic = false;
+    public $showCreateSubtopic = false;
+    public $new_topic_name = '';
+    public $new_topic_code = '';
+    public $new_initial_subtopic_name = '';
+    public $new_subtopic_name = '';
+    public $new_subtopic_code = '';
+
     public $difficulty = '';
     public $total_time = 0;
     public $default_marks = 1;
@@ -116,21 +127,8 @@ class PaperForm extends Component
             $this->question_pooling = (bool)$paper->question_pooling;
 
             // Load topics & subtopics if editing
-            if ($this->subject_id) {
-                $this->topics = Topic::where('subject_id', $this->subject_id)
-                    ->where(function ($q) {
-                        $q->whereNull('parent')->orWhere('parent', 0);
-                    })
-                    ->orderBy('name')
-                    ->get()
-                    ->toArray();
-            }
-            if ($this->topic_id) {
-                $this->subtopics = Topic::where('parent', $this->topic_id)
-                    ->orderBy('name')
-                    ->get()
-                    ->toArray();
-            }
+            $this->topics = $this->loadRootTopicsForSubject($this->subject_id);
+            $this->subtopics = $this->loadSubtopicsForTopic($this->topic_id);
 
             $this->allow_attempt_without_signup = (bool)$paper->allow_attempt_without_signup;
             $this->allow_reattempt_question = (bool)$paper->allow_reattempt_question;
@@ -205,32 +203,152 @@ class PaperForm extends Component
         $this->topic_id = '';
         $this->subtopic_id = '';
         $this->subtopics = [];
-        
-        if ($value) {
-            $this->topics = Topic::where('subject_id', $value)
-                ->where(function ($q) {
-                    $q->whereNull('parent')->orWhere('parent', 0);
-                })
-                ->orderBy('name')
-                ->get()
-                ->toArray();
-        } else {
-            $this->topics = [];
-        }
+        $this->showCreateSubtopic = false;
+        $this->topics = $this->loadRootTopicsForSubject($value);
+        $this->resetValidation([
+            'subject_id',
+            'new_topic_name',
+            'new_topic_code',
+            'new_initial_subtopic_name',
+            'new_subtopic_name',
+            'new_subtopic_code',
+        ]);
     }
 
     public function updatedTopicId($value)
     {
         $this->subtopic_id = '';
-        
-        if ($value) {
-            $this->subtopics = Topic::where('parent', $value)
-                ->orderBy('name')
-                ->get()
-                ->toArray();
-        } else {
-            $this->subtopics = [];
+        $this->subtopics = $this->loadSubtopicsForTopic($value);
+        $this->resetValidation(['topic_id', 'new_subtopic_name', 'new_subtopic_code']);
+    }
+
+    public function toggleCreateTopic()
+    {
+        $this->showCreateTopic = ! $this->showCreateTopic;
+        if ($this->showCreateTopic) {
+            $this->showCreateSubtopic = false;
         }
+        $this->resetValidation(['subject_id', 'new_topic_name', 'new_topic_code', 'new_initial_subtopic_name']);
+    }
+
+    public function toggleCreateSubtopic()
+    {
+        $this->showCreateSubtopic = ! $this->showCreateSubtopic;
+        if ($this->showCreateSubtopic) {
+            $this->showCreateTopic = false;
+        }
+        $this->resetValidation(['topic_id', 'new_subtopic_name', 'new_subtopic_code']);
+    }
+
+    public function createTopic()
+    {
+        abort_unless(auth()->user()?->role === 'admin', 403);
+
+        $this->validate([
+            'subject_id' => 'required|exists:subjects,id',
+            'new_topic_name' => 'required|string|max:255',
+            'new_topic_code' => 'nullable|string|max:255',
+            'new_initial_subtopic_name' => 'nullable|string|max:255',
+        ], [
+            'subject_id.required' => 'Please select a Subject first before creating a topic.',
+            'new_topic_name.required' => 'Please enter a topic name.',
+        ]);
+
+        [$topic, $topicCreated] = $this->findOrCreateTopicNode(
+            $this->new_topic_name,
+            $this->new_topic_code,
+            $this->subject_id,
+            null
+        );
+
+        $this->topics = $this->loadRootTopicsForSubject($this->subject_id);
+        $this->topic_id = (string) $topic->id;
+        $this->subtopic_id = '';
+        $this->subtopics = $this->loadSubtopicsForTopic($topic->id);
+
+        if ((string) $this->filterSubject === (string) $this->subject_id) {
+            $this->filterTopics = $this->topics;
+        }
+
+        $subtopicCreated = false;
+        $subtopicAssigned = false;
+        if (trim((string) $this->new_initial_subtopic_name) !== '') {
+            [$subtopic, $subtopicCreated] = $this->findOrCreateTopicNode(
+                $this->new_initial_subtopic_name,
+                null,
+                $topic->subject_id,
+                $topic->id
+            );
+            $this->subtopics = $this->loadSubtopicsForTopic($topic->id);
+            $this->subtopic_id = (string) $subtopic->id;
+            $subtopicAssigned = true;
+
+            if ((string) $this->filterTopic === (string) $topic->id) {
+                $this->filterSubtopics = $this->subtopics;
+            }
+        }
+
+        $this->new_topic_name = '';
+        $this->new_topic_code = '';
+        $this->new_initial_subtopic_name = '';
+        $this->showCreateTopic = false;
+        $this->resetValidation(['subject_id', 'new_topic_name', 'new_topic_code', 'new_initial_subtopic_name']);
+
+        $message = match (true) {
+            $topicCreated && $subtopicCreated => 'Topic and subtopic created & assigned!',
+            $topicCreated && $subtopicAssigned => 'Topic created and existing subtopic assigned!',
+            $topicCreated => 'Topic created & assigned!',
+            $subtopicCreated => 'Existing topic selected and new subtopic created & assigned!',
+            $subtopicAssigned => 'Existing topic and subtopic selected & assigned!',
+            default => 'Topic already existed — assigned to this paper!',
+        };
+
+        $this->dispatch('paper-form-toast', icon: 'success', message: $message);
+    }
+
+    public function createSubtopic()
+    {
+        abort_unless(auth()->user()?->role === 'admin', 403);
+
+        $this->validate([
+            'topic_id' => 'required|exists:topics,id',
+            'new_subtopic_name' => 'required|string|max:255',
+            'new_subtopic_code' => 'nullable|string|max:255',
+        ], [
+            'topic_id.required' => 'Please select or create a Topic first before creating a subtopic.',
+            'new_subtopic_name.required' => 'Please enter a subtopic name.',
+        ]);
+
+        $parentTopic = Topic::findOrFail($this->topic_id);
+        if (! $this->subject_id && $parentTopic->subject_id) {
+            $this->subject_id = (string) $parentTopic->subject_id;
+            $this->topics = $this->loadRootTopicsForSubject($this->subject_id);
+        }
+
+        [$subtopic, $created] = $this->findOrCreateTopicNode(
+            $this->new_subtopic_name,
+            $this->new_subtopic_code,
+            $parentTopic->subject_id ?: $this->subject_id,
+            $parentTopic->id
+        );
+
+        $this->subtopics = $this->loadSubtopicsForTopic($parentTopic->id);
+        $this->subtopic_id = (string) $subtopic->id;
+
+        if ((string) $this->filterTopic === (string) $parentTopic->id) {
+            $this->filterSubtopics = $this->subtopics;
+        }
+
+        $this->new_subtopic_name = '';
+        $this->new_subtopic_code = '';
+        $this->showCreateSubtopic = false;
+        $this->resetValidation(['topic_id', 'new_subtopic_name', 'new_subtopic_code']);
+
+        $this->dispatch(
+            'paper-form-toast',
+            icon: 'success',
+            message: $created ? 'Subtopic created & assigned!' : 'Subtopic already existed — assigned to this paper!'
+        );
     }
 
     public function updatedFilterSubject($value)
@@ -238,32 +356,80 @@ class PaperForm extends Component
         $this->filterTopic = '';
         $this->filterSubtopic = '';
         $this->filterSubtopics = [];
-        
-        if ($value) {
-            $this->filterTopics = Topic::where('subject_id', $value)
-                ->where(function ($q) {
-                    $q->whereNull('parent')->orWhere('parent', 0);
-                })
-                ->orderBy('name')
-                ->get()
-                ->toArray();
-        } else {
-            $this->filterTopics = [];
-        }
+        $this->filterTopics = $this->loadRootTopicsForSubject($value);
     }
 
     public function updatedFilterTopic($value)
     {
         $this->filterSubtopic = '';
-        
-        if ($value) {
-            $this->filterSubtopics = Topic::where('parent', $value)
-                ->orderBy('name')
-                ->get()
-                ->toArray();
-        } else {
-            $this->filterSubtopics = [];
+        $this->filterSubtopics = $this->loadSubtopicsForTopic($value);
+    }
+
+    private function loadRootTopicsForSubject($subjectId): array
+    {
+        if (! $subjectId) {
+            return [];
         }
+
+        return Topic::where('subject_id', $subjectId)
+            ->where(function ($q) {
+                $q->whereNull('parent')->orWhere('parent', 0);
+            })
+            ->orderBy('name')
+            ->get()
+            ->toArray();
+    }
+
+    private function loadSubtopicsForTopic($topicId): array
+    {
+        if (! $topicId) {
+            return [];
+        }
+
+        return Topic::where('parent', $topicId)
+            ->orderBy('name')
+            ->get()
+            ->toArray();
+    }
+
+    /**
+     * Reuse a case-insensitive matching node under the same subject/parent or create a new one with a unique slug.
+     */
+    private function findOrCreateTopicNode(string $name, ?string $code, $subjectId, $parentId = null): array
+    {
+        $trimmedName = trim($name);
+        $trimmedCode = $code !== null && trim($code) !== '' ? trim($code) : null;
+
+        $existingQuery = Topic::whereRaw('LOWER(name) = ?', [mb_strtolower($trimmedName)]);
+        if ($parentId) {
+            $existingQuery->where('parent', $parentId);
+        } else {
+            $existingQuery->where('subject_id', $subjectId)
+                ->where(function ($q) {
+                    $q->whereNull('parent')->orWhere('parent', 0);
+                });
+        }
+
+        if ($existing = $existingQuery->first()) {
+            return [$existing, false];
+        }
+
+        $baseSlug = Str::slug($trimmedName) ?: 'topic';
+        $slug = $baseSlug;
+        $suffix = 1;
+        while (Topic::where('slug', $slug)->exists()) {
+            $slug = $baseSlug . '-' . $suffix++;
+        }
+
+        $created = Topic::create([
+            'code' => $trimmedCode,
+            'name' => $trimmedName,
+            'parent' => $parentId,
+            'subject_id' => $subjectId,
+            'slug' => $slug,
+        ]);
+
+        return [$created, true];
     }
 
     public function addQuestion($id)
