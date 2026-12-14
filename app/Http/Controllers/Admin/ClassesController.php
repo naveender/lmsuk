@@ -15,7 +15,7 @@ class ClassesController extends Controller
         $query = Classes::query();
 
         if ($request->filled('name')) {
-            $query->where('name', 'like', '%' . $request->name . '%');
+            $query->where('name', 'like', '%' . \App\Support\SecurityHelper::escapeLike($request->name) . '%');
         }
 
         if ($request->filled('group_year')) {
@@ -115,8 +115,9 @@ class ClassesController extends Controller
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%");
+                $escapedSearch = \App\Support\SecurityHelper::escapeLike($search);
+                $q->where('name', 'like', "%{$escapedSearch}%")
+                  ->orWhere('email', 'like', "%{$escapedSearch}%");
             });
         }
 

@@ -1407,7 +1407,7 @@
                                                     <span class="font-weight-bold text-white d-block mb-25"><i
                                                             class="feather icon-info mr-25"></i> Explanation:</span>
                                                     @if($q->explanation)
-                                                        <div class="text-white font-small-3 font-italic mb-50">{!! $q->explanation !!}
+                                                        <div class="text-white font-small-3 font-italic mb-50">{!! \App\Services\HtmlSanitizer::sanitizeRichText($q->explanation) !!}
                                                         </div>
                                                     @endif
                                                     @if($q->explanation_images && count($q->explanation_images) > 0)

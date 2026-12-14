@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 class AccountController extends Controller
 {
@@ -33,7 +35,7 @@ class AccountController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'username' => ['required', 'string', 'max:255', 'alpha_dash', Rule::unique('users')->ignore($user->id)],
+            'username' => ['required', 'string', 'min:3', 'max:30', 'regex:/^[a-zA-Z0-9_.-]+$/', Rule::unique('users')->ignore($user->id)],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
             // Student specific fields
             'student_phone' => ['nullable', 'string', 'max:25'],
@@ -48,27 +50,27 @@ class AccountController extends Controller
 
         $user->update([
             'name' => $validated['name'],
-            'username' => $validated['username'],
-            'email' => $validated['email'],
+            'username' => strtolower($validated['username']),
+            'email' => strtolower($validated['email']),
         ]);
 
         if ($user->isStudent()) {
             $studentDetail = $user->studentDetail;
             if ($studentDetail) {
                 $studentDetail->update([
-                    'student_phone' => $request->input('student_phone'),
-                    'gender' => $request->input('gender'),
-                    'date_of_birth' => $request->input('date_of_birth'),
+                    'student_phone' => $validated['student_phone'] ?? null,
+                    'gender' => $validated['gender'] ?? null,
+                    'date_of_birth' => $validated['date_of_birth'] ?? null,
                 ]);
             }
         } elseif ($user->isParent()) {
             $parentDetail = $user->parentDetail;
             if ($parentDetail) {
                 $parentDetail->update([
-                    'phone' => $request->input('phone'),
-                    'alternate_phone' => $request->input('alternate_phone'),
-                    'address' => $request->input('address'),
-                    'emergency_contact' => $request->input('emergency_contact'),
+                    'phone' => $validated['phone'] ?? null,
+                    'alternate_phone' => $validated['alternate_phone'] ?? null,
+                    'address' => $validated['address'] ?? null,
+                    'emergency_contact' => $validated['emergency_contact'] ?? null,
                 ]);
             }
         }
@@ -81,9 +83,9 @@ class AccountController extends Controller
      */
     public function updatePassword(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'current_password' => ['required', 'current_password'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', Password::min(8)->letters()->mixedCase()->numbers(), 'confirmed'],
         ], [
             'current_password.current_password' => 'The provided current password does not match our records.',
             'password.confirmed' => 'The password confirmation does not match.',
@@ -91,9 +93,12 @@ class AccountController extends Controller
         ]);
 
         $user = auth()->user();
-        $user->update([
-            'password' => Hash::make($request->password),
-        ]);
+        $user->forceFill([
+            'password' => Hash::make($validated['password']),
+            'remember_token' => Str::random(60),
+        ])->save();
+
+        $request->session()->regenerate();
 
         return redirect()->route('account.index')->with('success', 'Password changed successfully.');
     }

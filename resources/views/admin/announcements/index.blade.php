@@ -591,11 +591,11 @@
                                 : '<span class="status-pill status-inactive"><span class="status-dot"></span> Unread</span>';
                             tbody.append(`
                                                                     <tr>
-                                                                        <td><strong>${item.name}</strong></td>
-                                                                        <td><span>${item.email}</span></td>
-                                                                        <td><span class="badge badge-light-primary">${item.role}</span></td>
+                                                                        <td><strong>${escapeHtml(item.name)}</strong></td>
+                                                                        <td><span>${escapeHtml(item.email)}</span></td>
+                                                                        <td><span class="badge badge-light-primary">${escapeHtml(item.role)}</span></td>
                                                                         <td>${badge}</td>
-                                                                        <td><span>${item.viewed_at || '-'}</span></td>
+                                                                        <td><span>${escapeHtml(item.viewed_at || '-')}</span></td>
                                                                     </tr>
                                                                 `);
                         });
@@ -623,10 +623,10 @@
                         response.data.forEach(item => {
                             tbody.append(`
                                                                     <tr>
-                                                                        <td><strong>${item.admin}</strong></td>
-                                                                        <td><span class="badge badge-light-primary">${item.action}</span></td>
-                                                                        <td><span>${item.details || '-'}</span></td>
-                                                                        <td><span>${item.created_at}</span></td>
+                                                                        <td><strong>${escapeHtml(item.admin)}</strong></td>
+                                                                        <td><span class="badge badge-light-primary">${escapeHtml(item.action)}</span></td>
+                                                                        <td><span>${escapeHtml(item.details || '-')}</span></td>
+                                                                        <td><span>${escapeHtml(item.created_at)}</span></td>
                                                                     </tr>
                                                                 `);
                         });
@@ -653,7 +653,7 @@
             if (typeof Swal !== 'undefined') {
                 Swal.fire({
                     title: 'Delete Announcement?',
-                    html: `Are you sure you want to delete announcement <strong>${title}</strong>?<br><small>This will stop delivery to all recipients.</small>`,
+                    html: `Are you sure you want to delete announcement <strong>${escapeHtml(title)}</strong>?<br><small>This will stop delivery to all recipients.</small>`,
                     icon: 'warning',
                     showCancelButton: true,
                     confirmButtonColor: '#FA2833',

@@ -1163,9 +1163,19 @@
             // Show optional paper-specific custom instruction if non-empty
             var tempDiv = document.createElement('div');
             tempDiv.innerHTML = instruction;
+            tempDiv.querySelectorAll('script, style, iframe, object, embed, svg, form, base, meta, link').forEach(function (el) {
+                el.remove();
+            });
+            tempDiv.querySelectorAll('*').forEach(function (el) {
+                Array.from(el.attributes).forEach(function (attr) {
+                    if (/^on/i.test(attr.name) || /^\s*(javascript|vbscript|data):/i.test(attr.value)) {
+                        el.removeAttribute(attr.name);
+                    }
+                });
+            });
             var plainInstruction = (tempDiv.textContent || tempDiv.innerText || '').trim();
             if (plainInstruction.length > 0) {
-                $('#modal-paper-instruction').html(instruction);
+                $('#modal-paper-instruction').html(tempDiv.innerHTML);
                 $('#modal-paper-instruction-box').removeClass('d-none');
             } else {
                 $('#modal-paper-instruction').empty();

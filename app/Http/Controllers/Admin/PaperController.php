@@ -18,7 +18,7 @@ class PaperController extends Controller
         $query = Paper::with(['subject', 'class', 'user', 'assignments']);
 
         if ($request->filled('search')) {
-            $query->where('title', 'like', '%' . $request->search . '%');
+            $query->where('title', 'like', '%' . \App\Support\SecurityHelper::escapeLike($request->search) . '%');
         }
 
         if ($request->filled('type')) {

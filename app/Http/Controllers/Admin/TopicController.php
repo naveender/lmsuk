@@ -28,6 +28,7 @@ class TopicController extends Controller
         if ($request->filled('search')) {
             $search = $request->search;
             $filterBy = $request->input('filter_by', 'topic'); // Default to topic
+            $search = \App\Support\SecurityHelper::escapeLike($search);
 
             if ($filterBy == 'topic') {
                 $query->where('name', 'like', '%' . $search . '%');

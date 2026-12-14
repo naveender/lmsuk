@@ -275,7 +275,7 @@
         if (typeof Swal !== 'undefined') {
             Swal.fire({
                 title: 'Delete Subject?',
-                html: `Are you sure you want to delete subject <strong>${title}</strong>?`,
+                html: `Are you sure you want to delete subject <strong>${escapeHtml(title)}</strong>?`,
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#FA2833',

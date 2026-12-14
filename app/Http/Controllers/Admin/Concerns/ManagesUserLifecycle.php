@@ -185,7 +185,7 @@ trait ManagesUserLifecycle
         $updatedCount = DB::transaction(function () use ($users, $isActive) {
             $count = 0;
             foreach ($users as $targetUser) {
-                $targetUser->update(['is_active' => $isActive]);
+                $targetUser->forceFill(['is_active' => $isActive])->save();
                 $count++;
             }
 

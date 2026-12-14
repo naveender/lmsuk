@@ -131,7 +131,7 @@
                                                                 <a href="{{ route('admin.students.edit', $child->user->id) }}" class="btn btn-sm btn-primary mb-1" title="Edit Student">
                                                                     <i class="feather icon-edit"></i>
                                                                 </a>
-                                                                <form action="{{ route('admin.parents.unlink-student', [$parent->id, $child->user->id]) }}" method="POST" class="d-inline" onsubmit="return confirm('Unlink {{ $child->user->name }} from this parent?');">
+                                                                <form action="{{ route('admin.parents.unlink-student', [$parent->id, $child->user->id]) }}" method="POST" class="d-inline" onsubmit="return confirm({{ \Illuminate\Support\Js::from('Unlink ' . $child->user->name . ' from this parent?') }});">
                                                                     @csrf
                                                                     <button type="submit" class="btn btn-sm btn-warning mb-1" title="Unlink Student">
                                                                         <i class="feather icon-x-circle"></i>

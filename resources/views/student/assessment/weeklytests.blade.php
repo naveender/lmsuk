@@ -1956,18 +1956,19 @@
                     if (titleEl) titleEl.textContent = title;
                     if (durEl) {
                         durEl.innerHTML = duration
-                            ? `<i class="feather icon-check-circle mr-25"></i>Runtime: ${duration}`
+                            ? `<i class="feather icon-check-circle mr-25"></i>Runtime: ${escapeHtml(duration)}`
                             : '<i class="feather icon-play-circle mr-25"></i>Video Lecture Stream';
                     }
 
                     if (container) {
                         let playerHtml = '';
+                        const safeSrc = /^(https?:\/\/|\/)/i.test(String(embedUrl || '').trim()) ? escapeHtml(embedUrl) : '';
                         if (type === 'iframe') {
-                            playerHtml = embedUrl;
+                            playerHtml = embedUrl || '';
                         } else if (type === 'video_file' || type === 'video_url' || type === 's3' || type === 'wasabi') {
-                            playerHtml = `<video id="trackedHtml5Player" controls src="${embedUrl}" autoplay></video>`;
+                            playerHtml = safeSrc ? `<video id="trackedHtml5Player" controls src="${safeSrc}" autoplay></video>` : '<div class="alert alert-danger m-2">Invalid video source.</div>';
                         } else {
-                            playerHtml = `<iframe src="${embedUrl}" frameborder="0" allowfullscreen allow="autoplay"></iframe>`;
+                            playerHtml = safeSrc ? `<iframe src="${safeSrc}" frameborder="0" allowfullscreen allow="autoplay"></iframe>` : '<div class="alert alert-danger m-2">Invalid video embed source.</div>';
                         }
                         container.innerHTML = playerHtml;
                     }

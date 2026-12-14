@@ -14,11 +14,11 @@ class YearGroupController extends Controller
         $query = YearGroup::query();
 
         if ($request->filled('title')) {
-            $query->where('title', 'like', '%' . $request->title . '%');
+            $query->where('title', 'like', '%' . \App\Support\SecurityHelper::escapeLike($request->title) . '%');
         }
 
         if ($request->filled('value')) {
-            $query->where('value', 'like', '%' . $request->value . '%');
+            $query->where('value', 'like', '%' . \App\Support\SecurityHelper::escapeLike($request->value) . '%');
         }
 
         if ($request->filled('is_active')) {

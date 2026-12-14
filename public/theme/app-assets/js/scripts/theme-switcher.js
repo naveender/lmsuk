@@ -121,13 +121,15 @@
             var csrfTokenMeta = document.querySelector('meta[name="csrf-token"]');
             var csrfToken = csrfTokenMeta ? csrfTokenMeta.getAttribute('content') : '';
 
-            fetch('/change-theme?theme=' + encodeURIComponent(theme), {
-                method: 'GET',
+            fetch('/change-theme', {
+                method: 'POST',
                 headers: {
+                    'Content-Type': 'application/json',
                     'X-Requested-With': 'XMLHttpRequest',
                     'Accept': 'application/json',
                     'X-CSRF-TOKEN': csrfToken
-                }
+                },
+                body: JSON.stringify({ theme: theme })
             }).catch(function(err) {
                 // Silently ignore network failures as cookie and localStorage are already set
             });

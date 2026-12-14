@@ -23,9 +23,10 @@ class HomeworkController extends Controller
         $query = Homework::with(['subject', 'topic', 'subtopic', 'class', 'yearGroup', 'user', 'courses']);
 
         if ($request->filled('search')) {
-            $query->where(function ($q) use ($request) {
-                $q->where('title', 'like', '%' . $request->search . '%')
-                  ->orWhere('description', 'like', '%' . $request->search . '%');
+            $escapedSearch = \App\Support\SecurityHelper::escapeLike($request->search);
+            $query->where(function ($q) use ($escapedSearch) {
+                $q->where('title', 'like', '%' . $escapedSearch . '%')
+                  ->orWhere('description', 'like', '%' . $escapedSearch . '%');
             });
         }
 
@@ -152,13 +153,14 @@ class HomeworkController extends Controller
 
             return redirect()->route('admin.homeworks.index')->with('success', 'Homework deleted successfully.');
         } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Failed to delete homework', ['error' => $e->getMessage()]);
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Error deleting homework: ' . $e->getMessage()
+                    'message' => 'An error occurred while deleting the homework.'
                 ], 500);
             }
-            return redirect()->route('admin.homeworks.index')->with('error', 'Error deleting homework: ' . $e->getMessage());
+            return redirect()->route('admin.homeworks.index')->with('error', 'An error occurred while deleting the homework.');
         }
     }
 
@@ -184,11 +186,16 @@ class HomeworkController extends Controller
             return redirect()->back()->with('error', 'The requested file does not exist or has been deleted.');
         }
 
+        $disposition = in_array($file['ext'], ['pdf', 'txt', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? 'inline' : 'attachment';
+
         return Storage::disk('public')->response(
             $homework->file_path,
             $file['fileName'],
-            ['Content-Type' => $file['mimeType']],
-            'inline'
+            [
+                'Content-Type' => $file['mimeType'],
+                'X-Content-Type-Options' => 'nosniff',
+            ],
+            $disposition
         );
     }
 
@@ -266,7 +273,7 @@ class HomeworkController extends Controller
 
     private function resolveHomeworkFile(Homework $homework): ?array
     {
-        if (! $homework->file_path || ! Storage::disk('public')->exists($homework->file_path)) {
+        if (! $homework->file_path || ! \App\Support\SecurityHelper::isSafeStoragePath($homework->file_path) || ! Storage::disk('public')->exists($homework->file_path)) {
             return null;
         }
 

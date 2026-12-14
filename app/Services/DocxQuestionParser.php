@@ -29,7 +29,7 @@ class DocxQuestionParser
         $relsXml = $zip->getFromName('word/_rels/document.xml.rels');
         if ($relsXml) {
             $dom = new DOMDocument();
-            @$dom->loadXML($relsXml, LIBXML_NOENT | LIBXML_XINCLUDE | LIBXML_NOERROR | LIBXML_NOWARNING);
+            @$dom->loadXML($relsXml, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
             foreach ($dom->getElementsByTagName('Relationship') as $rel) {
                 $id = $rel->getAttribute('Id');
                 $type = $rel->getAttribute('Type');
@@ -48,7 +48,7 @@ class DocxQuestionParser
         }
 
         $dom = new DOMDocument();
-        @$dom->loadXML($docXml, LIBXML_NOENT | LIBXML_XINCLUDE | LIBXML_NOERROR | LIBXML_NOWARNING);
+        @$dom->loadXML($docXml, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
         $xpath = new DOMXPath($dom);
         $xpath->registerNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main');
         $xpath->registerNamespace('r', 'http://schemas.openxmlformats.org/officeDocument/2006/relationships');
@@ -140,16 +140,8 @@ class DocxQuestionParser
 
             $storedPaths = [];
             foreach ($targets as $target) {
-                $zipPath = 'word/' . ltrim($target, '/');
-                if (strpos($target, 'word/') === 0) {
-                    $zipPath = $target;
-                }
-
-                $imageBytes = $zip->getFromName($zipPath);
-                if ($imageBytes) {
-                    $ext = pathinfo($target, PATHINFO_EXTENSION) ?: 'png';
-                    $storedPath = 'questions/' . Str::uuid() . '.' . $ext;
-                    Storage::disk('public')->put($storedPath, $imageBytes);
+                $storedPath = self::extractSafeMediaImage($zip, (string) $target);
+                if ($storedPath !== null) {
                     $storedPaths[] = $storedPath;
                 }
             }
@@ -307,15 +299,8 @@ class DocxQuestionParser
 
             $storedPaths = [];
             foreach ($targets as $target) {
-                $zipPath = 'word/' . ltrim($target, '/');
-                if (strpos($target, 'word/') === 0) {
-                    $zipPath = $target;
-                }
-                $imageBytes = $zip->getFromName($zipPath);
-                if ($imageBytes) {
-                    $ext = pathinfo($target, PATHINFO_EXTENSION) ?: 'png';
-                    $storedPath = 'questions/' . Str::uuid() . '.' . $ext;
-                    Storage::disk('public')->put($storedPath, $imageBytes);
+                $storedPath = self::extractSafeMediaImage($zip, (string) $target);
+                if ($storedPath !== null) {
                     $storedPaths[] = $storedPath;
                 }
             }
@@ -597,15 +582,8 @@ class DocxQuestionParser
 
             $imageRelations = array_unique($imageRelations);
             foreach ($imageRelations as $target) {
-                $zipPath = 'word/' . ltrim($target, '/');
-                if (strpos($target, 'word/') === 0) {
-                    $zipPath = $target;
-                }
-                $imageBytes = $zip->getFromName($zipPath);
-                if ($imageBytes) {
-                    $ext = pathinfo($target, PATHINFO_EXTENSION) ?: 'png';
-                    $storedPath = 'questions/' . Str::uuid() . '.' . $ext;
-                    Storage::disk('public')->put($storedPath, $imageBytes);
+                $storedPath = self::extractSafeMediaImage($zip, (string) $target);
+                if ($storedPath !== null) {
                     $storedPaths[] = $storedPath;
                 }
             }
@@ -615,6 +593,42 @@ class DocxQuestionParser
             'text'   => implode("\n", $textLines),
             'images' => $storedPaths
         ];
+    }
+
+    /**
+     * Safely validate and extract an embedded image from a DOCX archive onto public disk.
+     */
+    private static function extractSafeMediaImage(ZipArchive $zip, string $target): ?string
+    {
+        $normalized = str_replace('\\', '/', trim($target));
+        if ($normalized === '' || str_contains($normalized, '..') || str_contains($normalized, ':')) {
+            return null;
+        }
+
+        $trimmed = ltrim($normalized, '/');
+        $zipPath = str_starts_with($trimmed, 'word/') ? $trimmed : 'word/' . $trimmed;
+
+        $ext = strtolower((string) pathinfo($zipPath, PATHINFO_EXTENSION));
+        if ($ext === '') {
+            $ext = 'png';
+        }
+        if (! in_array($ext, ['png', 'jpg', 'jpeg', 'gif', 'webp'], true)) {
+            return null;
+        }
+
+        $imageBytes = $zip->getFromName($zipPath);
+        if (! is_string($imageBytes) || $imageBytes === '' || strlen($imageBytes) > 10 * 1024 * 1024) {
+            return null;
+        }
+
+        if (\App\Support\SecurityHelper::containsDangerousPayload($imageBytes)) {
+            return null;
+        }
+
+        $storedPath = 'questions/' . Str::uuid() . '.' . $ext;
+        Storage::disk('public')->put($storedPath, $imageBytes);
+
+        return $storedPath;
     }
 
     /**

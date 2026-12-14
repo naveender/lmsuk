@@ -261,7 +261,7 @@
         if (typeof Swal !== 'undefined') {
             Swal.fire({
                 title: 'Delete Course?',
-                html: `Are you sure you want to delete <strong>"${courseName}"</strong>?<br><small>Associated weekly paper assignments and video links will also be removed.</small>`,
+                html: `Are you sure you want to delete <strong>"${escapeHtml(courseName)}"</strong>?<br><small>Associated weekly paper assignments and video links will also be removed.</small>`,
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#FA2833',

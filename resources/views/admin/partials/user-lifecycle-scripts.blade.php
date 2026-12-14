@@ -128,7 +128,7 @@
             if (typeof Swal !== 'undefined') {
                 Swal.fire({
                     title: `${actionWord} Account?`,
-                    html: `Are you sure you want to ${actionWord.toLowerCase()} <strong>${name}</strong>?<br><small>${detailText}</small>`,
+                    html: `Are you sure you want to ${escapeHtml(actionWord.toLowerCase())} <strong>${escapeHtml(name)}</strong>?<br><small>${escapeHtml(detailText)}</small>`,
                     icon: 'question',
                     showCancelButton: true,
                     confirmButtonColor: isCurrentlyActive ? '#F3A521' : '#1EB564',
@@ -162,7 +162,7 @@
             if (typeof Swal !== 'undefined') {
                 Swal.fire({
                     title: `Soft Delete ${entityLabel}?`,
-                    html: `Are you sure you want to soft delete <strong>${itemName}</strong>?<br><small>${note}</small>`,
+                    html: `Are you sure you want to soft delete <strong>${escapeHtml(itemName)}</strong>?<br><small>${escapeHtml(note)}</small>`,
                     icon: 'warning',
                     showCancelButton: true,
                     confirmButtonColor: '#FA2833',
@@ -195,7 +195,7 @@
             if (typeof Swal !== 'undefined') {
                 Swal.fire({
                     title: `Restore ${entityLabel}?`,
-                    html: `Restore <strong>${itemName}</strong> back to the active directory?`,
+                    html: `Restore <strong>${escapeHtml(itemName)}</strong> back to the active directory?`,
                     icon: 'question',
                     showCancelButton: true,
                     confirmButtonColor: '#1EB564',
@@ -260,7 +260,7 @@
             if (typeof Swal !== 'undefined') {
                 Swal.fire({
                     title: actionTitle,
-                    html: `Apply this action to <strong>${count}</strong> selected ${noun}?<br><small>${detailText}</small>`,
+                    html: `Apply this action to <strong>${escapeHtml(count)}</strong> selected ${escapeHtml(noun)}?<br><small>${escapeHtml(detailText)}</small>`,
                     icon,
                     showCancelButton: true,
                     cancelButtonColor: '#7A8499',

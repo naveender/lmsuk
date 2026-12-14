@@ -257,7 +257,7 @@
         if (typeof Swal !== 'undefined') {
             Swal.fire({
                 title: 'Delete Year Group?',
-                html: `Are you sure you want to delete year group <strong>${title}</strong>?`,
+                html: `Are you sure you want to delete year group <strong>${escapeHtml(title)}</strong>?`,
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#FA2833',

@@ -1111,7 +1111,7 @@
                 if (typeof Swal !== 'undefined') {
                     Swal.fire({
                         title: 'Delete Paper?',
-                        html: `Are you sure you want to delete <strong>"${paperTitle}"</strong>?<br><small>This will soft-delete the paper and remove its assembled question links.</small>`,
+                        html: `Are you sure you want to delete <strong>"${escapeHtml(paperTitle)}"</strong>?<br><small>This will soft-delete the paper and remove its assembled question links.</small>`,
                         icon: 'warning',
                         showCancelButton: true,
                         confirmButtonColor: '#FA2833',

@@ -23,8 +23,11 @@ class MediaFileController extends Controller
 
         // Search filter
         if ($request->filled('search')) {
-            $query->where('title', 'like', '%' . $request->search . '%')
-                  ->orWhere('description', 'like', '%' . $request->search . '%');
+            $search = \App\Support\SecurityHelper::escapeLike($request->search);
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'like', '%' . $search . '%')
+                  ->orWhere('description', 'like', '%' . $search . '%');
+            });
         }
 
         // Type filter
@@ -82,7 +85,7 @@ class MediaFileController extends Controller
             'year_group_id' => 'required|exists:year_groups,id',
             'academic_year' => 'required|string',
             'duration' => 'nullable|string',
-            'thumbnail_path' => 'nullable|string',
+            'thumbnail_path' => 'nullable|string|max:255',
             'publication_status' => 'required|in:draft,published',
             
             // Course Assignment
@@ -95,17 +98,20 @@ class MediaFileController extends Controller
             'new_course_name' => 'nullable|string|max:255',
         ]);
 
+        $safePath = $this->sanitizeMediaPath($request->type, $request->path);
+        $safeThumbnailPath = $this->validateThumbnailPath($request->thumbnail_path);
+
         $media = MediaFile::create([
             'title' => $request->title,
-            'description' => $request->description,
+            'description' => \App\Services\HtmlSanitizer::sanitizeRichText($request->description),
             'type' => $request->type,
-            'path' => $request->path,
+            'path' => $safePath,
             'subject_id' => $request->subject_id,
             'class_id' => $request->class_id,
             'year_group_id' => $request->year_group_id,
             'academic_year' => $request->academic_year,
             'duration' => $request->duration,
-            'thumbnail_path' => $request->thumbnail_path,
+            'thumbnail_path' => $safeThumbnailPath,
             'publication_status' => $request->publication_status,
             'status' => 'completed',
         ]);
@@ -152,7 +158,7 @@ class MediaFileController extends Controller
     {
         $request->validate([
             'title' => 'required|string|max:255',
-            'type' => 'required|string',
+            'type' => 'required|in:youtube,vimeo,video_url,google_drive,iframe,video_file,s3,wasabi',
             'path' => 'nullable|string', // nullable if they don't upload a new video
             'description' => 'nullable|string',
             'subject_id' => 'required|exists:subjects,id',
@@ -160,7 +166,7 @@ class MediaFileController extends Controller
             'year_group_id' => 'required|exists:year_groups,id',
             'academic_year' => 'required|string',
             'duration' => 'nullable|string',
-            'thumbnail_path' => 'nullable|string',
+            'thumbnail_path' => 'nullable|string|max:255',
             'publication_status' => 'required|in:draft,published',
             
             // Course Assignment
@@ -175,7 +181,7 @@ class MediaFileController extends Controller
 
         $data = [
             'title' => $request->title,
-            'description' => $request->description,
+            'description' => \App\Services\HtmlSanitizer::sanitizeRichText($request->description),
             'subject_id' => $request->subject_id,
             'class_id' => $request->class_id,
             'year_group_id' => $request->year_group_id,
@@ -186,17 +192,18 @@ class MediaFileController extends Controller
 
         // Update path if provided (e.g. for linked files)
         if ($request->filled('path')) {
-            $data['path'] = $request->path;
+            $data['path'] = $this->sanitizeMediaPath($request->type, $request->path);
             $data['type'] = $request->type;
         }
 
         // Update thumbnail path if provided
         if ($request->filled('thumbnail_path')) {
-            // Delete old thumbnail if exists
-            if ($mediaFile->thumbnail_path) {
+            $safeThumbnailPath = $this->validateThumbnailPath($request->thumbnail_path);
+            // Delete old thumbnail if exists and passes safety check
+            if ($mediaFile->thumbnail_path && \App\Support\SecurityHelper::isSafeStoragePath($mediaFile->thumbnail_path, ['thumbnails/'])) {
                 Storage::disk('public')->delete($mediaFile->thumbnail_path);
             }
-            $data['thumbnail_path'] = $request->thumbnail_path;
+            $data['thumbnail_path'] = $safeThumbnailPath;
         }
 
         $mediaFile->update($data);
@@ -247,9 +254,9 @@ class MediaFileController extends Controller
      */
     public function uploadStatus(Request $request)
     {
-        $uploadId = $request->query('upload_id');
-        if (!$uploadId) {
-            return response()->json(['error' => 'Missing upload_id'], 400);
+        $uploadId = (string) $request->query('upload_id', '');
+        if (! preg_match('/^[a-zA-Z0-9_-]{4,64}$/', $uploadId)) {
+            return response()->json(['error' => 'Invalid upload_id format'], 422);
         }
 
         $chunkDir = storage_path("app/chunks/{$uploadId}");
@@ -278,10 +285,10 @@ class MediaFileController extends Controller
     {
         $request->validate([
             'file' => 'required|file',
-            'chunk_index' => 'required|integer',
-            'total_chunks' => 'required|integer',
-            'filename' => 'required|string',
-            'upload_id' => 'required|string',
+            'chunk_index' => 'required|integer|min:0|max:10000',
+            'total_chunks' => 'required|integer|min:1|max:10000',
+            'filename' => 'required|string|max:255',
+            'upload_id' => ['required', 'string', 'regex:/^[a-zA-Z0-9_-]{4,64}$/'],
             'storage_target' => 'required|in:local,s3,wasabi',
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
@@ -293,14 +300,30 @@ class MediaFileController extends Controller
             'year_group_id' => 'required|exists:year_groups,id',
             'academic_year' => 'required|string',
             'duration' => 'nullable|string',
-            'thumbnail_path' => 'nullable|string',
+            'thumbnail_path' => 'nullable|string|max:255',
             'publication_status' => 'required|in:draft,published',
         ]);
 
         $uploadId = $request->upload_id;
-        $chunkIndex = (int)$request->chunk_index;
-        $totalChunks = (int)$request->total_chunks;
+        $chunkIndex = (int) $request->chunk_index;
+        $totalChunks = (int) $request->total_chunks;
+        if ($chunkIndex >= $totalChunks) {
+            return response()->json(['error' => 'Invalid chunk_index for total_chunks.'], 422);
+        }
+
         $filename = $request->filename;
+        $ext = strtolower((string) pathinfo($filename, PATHINFO_EXTENSION));
+        if (! in_array($ext, ['mp4', 'webm', 'mov', 'avi', 'mkv', 'm4v'], true)) {
+            return response()->json(['error' => 'Unsupported video file extension.'], 422);
+        }
+
+        $file = $request->file('file');
+        $headerBytes = @file_get_contents($file->getRealPath(), false, null, 0, 8192);
+        if (is_string($headerBytes) && \App\Support\SecurityHelper::containsDangerousPayload($headerBytes)) {
+            return response()->json(['error' => 'Uploaded file contains disallowed content.'], 422);
+        }
+
+        $safeThumbnailPath = $this->validateThumbnailPath($request->thumbnail_path);
         $storageTarget = $request->storage_target;
 
         $chunkDir = storage_path("app/chunks/{$uploadId}");
@@ -311,15 +334,15 @@ class MediaFileController extends Controller
         }
 
         // Store chunk
-        $file = $request->file('file');
         $file->move($chunkDir, "chunk_{$chunkIndex}");
 
         // Verify if all chunks are uploaded
         $chunksUploaded = count(File::files($chunkDir));
 
         if ($chunksUploaded === $totalChunks) {
-            // All chunks received. Let's merge them
-            $safeName = Str::slug(pathinfo($filename, PATHINFO_FILENAME)) . '-' . time() . '.' . pathinfo($filename, PATHINFO_EXTENSION);
+            // All chunks received. Let's merge them using strictly validated video extension
+            $baseSlug = Str::slug(pathinfo($filename, PATHINFO_FILENAME)) ?: 'video';
+            $safeName = $baseSlug . '-' . time() . '.' . $ext;
             
             // Create local videos folder in public disk path
             $videosDir = storage_path("app/public/videos");
@@ -392,7 +415,7 @@ class MediaFileController extends Controller
                 // Update dynamic parameters
                 $media->update([
                     'title' => $request->title,
-                    'description' => $request->description,
+                    'description' => \App\Services\HtmlSanitizer::sanitizeRichText($request->description),
                     'type' => $request->storage_target === 'local' ? 'video_file' : $request->storage_target,
                     'path' => $finalPath,
                     'storage_disk' => $storageTarget,
@@ -406,14 +429,14 @@ class MediaFileController extends Controller
                     'year_group_id' => $request->year_group_id,
                     'academic_year' => $request->academic_year,
                     'duration' => $request->duration,
-                    'thumbnail_path' => $request->thumbnail_path ?: $media->thumbnail_path,
+                    'thumbnail_path' => $safeThumbnailPath ?: $media->thumbnail_path,
                     'publication_status' => $request->publication_status,
                 ]);
             } else {
                 // Create db record
                 $media = MediaFile::create([
                     'title' => $request->title,
-                    'description' => $request->description,
+                    'description' => \App\Services\HtmlSanitizer::sanitizeRichText($request->description),
                     'type' => $request->storage_target === 'local' ? 'video_file' : $request->storage_target,
                     'path' => $finalPath,
                     'storage_disk' => $storageTarget,
@@ -429,7 +452,7 @@ class MediaFileController extends Controller
                     'year_group_id' => $request->year_group_id,
                     'academic_year' => $request->academic_year,
                     'duration' => $request->duration,
-                    'thumbnail_path' => $request->thumbnail_path,
+                    'thumbnail_path' => $safeThumbnailPath,
                     'publication_status' => $request->publication_status,
                 ]);
             }
@@ -476,8 +499,8 @@ class MediaFileController extends Controller
                 }
             }
             
-            // Delete thumbnail if exists
-            if ($mediaFile->thumbnail_path) {
+            // Delete thumbnail if exists and passes safety check
+            if ($mediaFile->thumbnail_path && \App\Support\SecurityHelper::isSafeStoragePath($mediaFile->thumbnail_path, ['thumbnails/'])) {
                 Storage::disk('public')->delete($mediaFile->thumbnail_path);
             }
 
@@ -497,11 +520,70 @@ class MediaFileController extends Controller
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Error deleting media file: ' . $e->getMessage()
+                    'message' => 'An error occurred while deleting the media file.'
                 ], 500);
             }
-            return redirect()->route('admin.media-files.index')->with('error', 'Error deleting media file: ' . $e->getMessage());
+            return redirect()->route('admin.media-files.index')->with('error', 'An error occurred while deleting the media file.');
         }
+    }
+
+    /**
+     * Validate a submitted thumbnail storage path belongs under thumbnails/ with an allowed image extension.
+     */
+    private function validateThumbnailPath(?string $thumbnailPath): ?string
+    {
+        if ($thumbnailPath === null || trim($thumbnailPath) === '') {
+            return null;
+        }
+
+        $trimmed = trim($thumbnailPath);
+        $ext = strtolower((string) pathinfo($trimmed, PATHINFO_EXTENSION));
+        if (
+            ! \App\Support\SecurityHelper::isSafeStoragePath($trimmed, ['thumbnails/']) ||
+            ! in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true)
+        ) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'thumbnail_path' => ['Invalid thumbnail storage path.'],
+            ]);
+        }
+
+        return $trimmed;
+    }
+
+    /**
+     * Validate and sanitize submitted external media or embed path based on media type.
+     */
+    private function sanitizeMediaPath(string $type, ?string $path): ?string
+    {
+        if ($path === null || trim($path) === '') {
+            return null;
+        }
+
+        $trimmed = trim($path);
+        if ($type === 'iframe') {
+            $cleanIframe = \App\Services\HtmlSanitizer::sanitizeIframeEmbed($trimmed);
+            if ($cleanIframe === '') {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'path' => ['The embed code must contain a valid HTTPS iframe from an allowed video host.'],
+                ]);
+            }
+
+            return $cleanIframe;
+        }
+
+        if ($type === 'video_url' && ! \App\Services\HtmlSanitizer::isSafeExternalUrl($trimmed, ['http', 'https'])) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'path' => ['Please provide a valid HTTP or HTTPS video URL.'],
+            ]);
+        }
+
+        if (in_array($type, ['youtube', 'vimeo', 'google_drive'], true) && preg_match('/(<\s*script|javascript:|data:|vbscript:|on\w+\s*=)/i', $trimmed)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'path' => ['The media path contains invalid characters.'],
+            ]);
+        }
+
+        return $trimmed;
     }
 
     /**

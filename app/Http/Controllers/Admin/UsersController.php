@@ -22,7 +22,7 @@ class UsersController extends Controller
         );
 
         if ($request->filled('search')) {
-            $search = trim($request->search);
+            $search = \App\Support\SecurityHelper::escapeLike(trim($request->search));
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                   ->orWhere('username', 'like', "%{$search}%")
@@ -59,14 +59,15 @@ class UsersController extends Controller
             'is_active' => 'nullable|boolean',
         ]);
 
-        User::create([
+        $user = new User([
             'name' => $request->name,
-            'username' => $request->username,
-            'email' => $request->email,
+            'username' => strtolower($request->username),
+            'email' => strtolower($request->email),
             'password' => Hash::make($request->password),
-            'role' => $request->role,
-            'is_active' => $request->has('is_active') ? $request->boolean('is_active') : true,
         ]);
+        $user->role = $request->role;
+        $user->is_active = $request->has('is_active') ? $request->boolean('is_active') : true;
+        $user->save();
 
         return redirect()->route('admin.users.index')->with('success', 'User created successfully.');
     }
@@ -96,6 +97,7 @@ class UsersController extends Controller
             'name' => 'required|string|max:255',
             'username' => 'required|string|max:255|unique:users,username,'.$user->id,
             'email' => 'required|string|email|max:255|unique:users,email,'.$user->id,
+            'password' => 'nullable|string|min:8',
             'role' => 'required|in:admin,student,parent,tutor',
             'is_active' => 'nullable|boolean',
         ]);
@@ -104,18 +106,20 @@ class UsersController extends Controller
             return redirect()->back()->withInput()->with('error', 'You cannot deactivate your own account.');
         }
 
-        $user->update([
+        $user->fill([
             'name' => $request->name,
-            'username' => $request->username,
-            'email' => $request->email,
-            'role' => $request->role,
-            'is_active' => $request->has('is_active') ? $request->boolean('is_active') : $user->isActive(),
+            'username' => strtolower($request->username),
+            'email' => strtolower($request->email),
         ]);
+        $user->role = $request->role;
+        $user->is_active = $request->has('is_active') ? $request->boolean('is_active') : $user->isActive();
+        $user->save();
 
         if ($request->filled('password')) {
-            $user->update([
+            $request->validate(['password' => 'string|min:8']);
+            $user->forceFill([
                 'password' => Hash::make($request->password),
-            ]);
+            ])->save();
         }
 
         return redirect()->route('admin.users.index')->with('success', 'User updated successfully.');

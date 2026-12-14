@@ -789,12 +789,13 @@
                 modal.find('.modal-title').text(title);
 
                 let playerHtml = '';
+                const safeSrc = /^(https?:\/\/|\/)/i.test(String(embedUrl || '').trim()) ? escapeHtml(embedUrl) : '';
                 if (type === 'iframe') {
-                    playerHtml = embedUrl; // Contains raw iframe code
+                    playerHtml = embedUrl || ''; // Sanitized server-side via MediaFile::getEmbedUrlAttribute()
                 } else if (type === 'video_file' || type === 'video_url' || type === 's3' || type === 'wasabi') {
-                    playerHtml = `<video controls class="embed-responsive-item" src="${embedUrl}" autoplay></video>`;
+                    playerHtml = safeSrc ? `<video controls class="embed-responsive-item" src="${safeSrc}" autoplay></video>` : '<div class="alert alert-danger m-2">Invalid video source.</div>';
                 } else {
-                    playerHtml = `<iframe class="embed-responsive-item" src="${embedUrl}" allowfullscreen allow="autoplay"></iframe>`;
+                    playerHtml = safeSrc ? `<iframe class="embed-responsive-item" src="${safeSrc}" allowfullscreen allow="autoplay"></iframe>` : '<div class="alert alert-danger m-2">Invalid embed source.</div>';
                 }
 
                 modal.find('#videoPreviewContainer').html(playerHtml);

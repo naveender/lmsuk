@@ -15,7 +15,7 @@ class SubjectsController extends Controller
         $query = Subject::query();
 
         if ($request->filled('title')) {
-            $query->where('title', 'like', '%' . $request->title . '%');
+            $query->where('title', 'like', '%' . \App\Support\SecurityHelper::escapeLike($request->title) . '%');
         }
 
         if ($request->filled('is_active')) {
@@ -37,7 +37,7 @@ class SubjectsController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255|unique:subjects,title',
             'description' => 'nullable|string',
-            'image' => 'nullable|file|mimes:jpeg,png,jpg,gif,svg|max:2048',
+            'image' => 'nullable|file|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'is_active' => 'boolean',
         ]);
 
@@ -62,7 +62,7 @@ class SubjectsController extends Controller
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255', Rule::unique('subjects')->ignore($subject->id)],
             'description' => 'nullable|string',
-            'image' => 'nullable|file|mimes:jpeg,png,jpg,gif,svg|max:2048',
+            'image' => 'nullable|file|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'is_active' => 'boolean',
         ]);
 

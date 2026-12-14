@@ -293,7 +293,7 @@
         if (typeof Swal !== 'undefined') {
             Swal.fire({
                 title: 'Delete Class?',
-                html: `Are you sure you want to delete class <strong>${className}</strong>?<br><small>This class will be removed and detached from current rosters.</small>`,
+                html: `Are you sure you want to delete class <strong>${escapeHtml(className)}</strong>?<br><small>This class will be removed and detached from current rosters.</small>`,
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#FA2833',

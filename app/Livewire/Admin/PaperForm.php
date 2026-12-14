@@ -14,11 +14,15 @@ use App\Models\AcademicYear;
 use App\Models\Course;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
 
 class PaperForm extends Component
 {
     // Mode
+    #[Locked]
     public $paperId;
+    #[Locked]
     public $isEdit = false;
 
     // Paper Fields
@@ -54,7 +58,9 @@ class PaperForm extends Component
     public $week = 1;
     public $create_new_course = false;
     public $new_course_name = '';
+    #[Locked]
     public $original_course_id = '';
+    #[Locked]
     public $original_week_id = '';
     public $week_mode = 'existing'; // 'existing' or 'new'
     public $selected_week_id = '';
@@ -107,6 +113,8 @@ class PaperForm extends Component
 
     public function mount($paper = null)
     {
+        abort_unless(auth()->user()?->role === 'admin', 403);
+
         if ($paper) {
             $this->isEdit = true;
             $this->paperId = $paper->id;
@@ -466,7 +474,10 @@ class PaperForm extends Component
 
     public function save()
     {
+        abort_unless(auth()->user()?->role === 'admin', 403);
+
         $this->validate();
+        $this->instruction = \App\Services\HtmlSanitizer::sanitizeRichText($this->instruction);
 
         if ($this->create_new_course) {
             $this->validate([
@@ -477,7 +488,10 @@ class PaperForm extends Component
         if ($this->create_new_course || $this->course_id) {
             if ($this->week_mode === 'existing') {
                 $this->validate([
-                    'selected_week_id' => 'required|exists:weeks,id',
+                    'selected_week_id' => [
+                        'required',
+                        Rule::exists('weeks', 'id')->where(fn ($q) => $q->where('course_id', $this->course_id)),
+                    ],
                 ]);
             } else {
                 $this->validate([
@@ -645,9 +659,10 @@ class PaperForm extends Component
         }
         // Optimize: Only query wildcard text if search term is at least 3 characters
         if ($this->search && strlen($this->search) >= 3) {
-            $qQuery->where(function($q) {
-                $q->where('title', 'like', '%' . $this->search . '%')
-                  ->orWhere('description', 'like', '%' . $this->search . '%');
+            $escapedSearch = \App\Support\SecurityHelper::escapeLike($this->search);
+            $qQuery->where(function($q) use ($escapedSearch) {
+                $q->where('title', 'like', '%' . $escapedSearch . '%')
+                  ->orWhere('description', 'like', '%' . $escapedSearch . '%');
             });
         }
 

@@ -15,13 +15,17 @@ use App\Models\Course;
 use App\Models\Week;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
 
 class HomeworkForm extends Component
 {
     use WithFileUploads;
 
     // Mode
+    #[Locked]
     public $homeworkId;
+    #[Locked]
     public $isEdit = false;
 
     // Basic Homework Fields
@@ -40,16 +44,22 @@ class HomeworkForm extends Component
 
     // File Upload Fields
     public $file;
+    #[Locked]
     public $existing_file_name = '';
+    #[Locked]
     public $existing_file_path = '';
+    #[Locked]
     public $existing_file_size = '';
+    #[Locked]
     public $existing_file_type = '';
 
     // Course assignment fields (matching PaperForm)
     public $course_id = '';
     public $create_new_course = false;
     public $new_course_name = '';
+    #[Locked]
     public $original_course_id = '';
+    #[Locked]
     public $original_week_id = '';
     public $week_mode = 'existing'; // 'existing' or 'new'
     public $selected_week_id = '';
@@ -78,6 +88,8 @@ class HomeworkForm extends Component
 
     public function mount($homework = null)
     {
+        abort_unless(auth()->user()?->role === 'admin', 403);
+
         if ($homework) {
             $this->isEdit = true;
             $this->homeworkId = $homework->id;
@@ -213,7 +225,10 @@ class HomeworkForm extends Component
 
     public function save()
     {
+        abort_unless(auth()->user()?->role === 'admin', 403);
+
         $this->validate();
+        $this->description = \App\Services\HtmlSanitizer::sanitizeRichText($this->description);
 
         if ($this->create_new_course) {
             $this->validate([
@@ -224,7 +239,10 @@ class HomeworkForm extends Component
         if ($this->create_new_course || $this->course_id) {
             if ($this->week_mode === 'existing') {
                 $this->validate([
-                    'selected_week_id' => 'required|exists:weeks,id',
+                    'selected_week_id' => [
+                        'required',
+                        Rule::exists('weeks', 'id')->where(fn ($q) => $q->where('course_id', $this->course_id)),
+                    ],
                 ]);
             } else {
                 $this->validate([

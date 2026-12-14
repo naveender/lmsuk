@@ -40,17 +40,54 @@ class SystemConfigController extends Controller
 
     public function update(Request $request)
     {
-        $data = $request->except('_token');
+        $allowedKeys = [
+            'wasabi_key',
+            'wasabi_secret',
+            'wasabi_bucket',
+            'wasabi_region',
+            'wasabi_endpoint',
+            's3_key',
+            's3_secret',
+            's3_bucket',
+            's3_region',
+            'smtp_host',
+            'smtp_port',
+            'smtp_username',
+            'smtp_password',
+            'smtp_encryption',
+            'smtp_from_address',
+            'smtp_from_name',
+            'max_upload_size',
+            'general_max_upload_size',
+            'notification_enabled',
+            'notification_email',
+        ];
+
+        $data = $request->only($allowedKeys);
+
+        $validated = $request->validate([
+            'wasabi_endpoint' => ['nullable', 'url', 'max:255'],
+            'wasabi_region' => ['nullable', 'string', 'max:64'],
+            'wasabi_bucket' => ['nullable', 'string', 'max:128'],
+            'smtp_host' => ['nullable', 'string', 'max:255'],
+            'smtp_port' => ['nullable', 'integer', 'between:1,65535'],
+            'smtp_from_address' => ['nullable', 'email', 'max:255'],
+            'max_upload_size' => ['nullable', 'integer', 'between:1,5120'],
+            'general_max_upload_size' => ['nullable', 'integer', 'between:1,5120'],
+            'notification_email' => ['nullable', 'email', 'max:255'],
+        ]);
+
+        if (! empty($validated['wasabi_endpoint']) && ! \App\Support\SecurityHelper::isSafePublicUrl($validated['wasabi_endpoint'])) {
+            return redirect()->back()->withErrors(['wasabi_endpoint' => 'Invalid or disallowed Wasabi endpoint URL.']);
+        }
 
         foreach ($data as $key => $value) {
-            // map from wasabi_key to wasabi.key etc.
-            $dbKey = str_replace('_', '.', $key);
-            
-            // For general.max_upload_size, map manually if needed
             if ($key === 'max_upload_size') {
                 $dbKey = 'general.max_upload_size';
+            } else {
+                $dbKey = str_replace('_', '.', $key);
             }
-            
+
             $group = explode('.', $dbKey)[0];
             BackupSetting::set($dbKey, $value, $group);
         }
@@ -94,9 +131,11 @@ class SystemConfigController extends Controller
                 'message' => 'Connection test successful! A test email has been sent to ' . $request->from_address,
             ]);
         } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('SMTP connection test failed', ['error' => $e->getMessage()]);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Connection failed: ' . $e->getMessage(),
+                'message' => 'SMTP connection test failed. Please check your mail server settings.',
             ], 500);
         }
     }
@@ -104,12 +143,19 @@ class SystemConfigController extends Controller
     public function testWasabi(Request $request)
     {
         $request->validate([
-            'key' => 'required',
-            'secret' => 'required',
-            'region' => 'required',
-            'bucket' => 'required',
-            'endpoint' => 'required',
+            'key' => 'required|string|max:255',
+            'secret' => 'required|string|max:255',
+            'region' => 'required|string|max:64',
+            'bucket' => 'required|string|max:128',
+            'endpoint' => 'required|url|max:255',
         ]);
+
+        if (! \App\Support\SecurityHelper::isSafePublicUrl($request->endpoint)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Invalid or disallowed Wasabi endpoint URL.',
+            ], 422);
+        }
 
         try {
             // Apply Wasabi config dynamically
@@ -123,7 +169,7 @@ class SystemConfigController extends Controller
                     'endpoint' => $request->endpoint,
                     'use_path_style_endpoint' => true,
                     'http' => [
-                        'verify' => false,
+                        'verify' => true,
                     ],
                 ]
             ]);
@@ -152,9 +198,11 @@ class SystemConfigController extends Controller
                 'message' => 'Test file read content mismatched.',
             ], 500);
         } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Wasabi connection test failed', ['error' => $e->getMessage()]);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Connection failed: ' . $e->getMessage(),
+                'message' => 'Wasabi connection test failed. Please verify your bucket settings and credentials.',
             ], 500);
         }
     }
@@ -204,9 +252,11 @@ class SystemConfigController extends Controller
                 'message' => 'Test file read content mismatched.',
             ], 500);
         } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('S3 connection test failed', ['error' => $e->getMessage()]);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Connection failed: ' . $e->getMessage(),
+                'message' => 'S3 connection test failed. Please verify your bucket settings and credentials.',
             ], 500);
         }
     }

@@ -113,11 +113,11 @@ test('ajax forgot password request succeeds for existing email', function () {
     $response->assertJsonStructure(['message']);
 });
 
-test('ajax forgot password request fails with 422 for unregistered email', function () {
+test('ajax forgot password request returns generic 200 message for unregistered email to prevent enumeration', function () {
     $response = $this->postJson('/forgot-password', [
         'email' => 'notfound@example.com'
     ]);
 
-    $response->assertStatus(422);
-    $response->assertJsonValidationErrors(['email']);
+    $response->assertStatus(200);
+    $response->assertJsonStructure(['message']);
 });

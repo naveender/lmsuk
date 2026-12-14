@@ -567,7 +567,10 @@ document.addEventListener('DOMContentLoaded', function() {
             fetch("{{ url('admin/questions/get-topics') }}/" + this.value)
                 .then(r => r.json())
                 .then(data => data.forEach(t => {
-                    topicSel.innerHTML += `<option value="${t.id}">${t.name}</option>`;
+                    const opt = document.createElement('option');
+                    opt.value = t.id;
+                    opt.textContent = t.name;
+                    topicSel.appendChild(opt);
                 }));
         }
     });
@@ -578,7 +581,10 @@ document.addEventListener('DOMContentLoaded', function() {
             fetch("{{ url('admin/questions/get-subtopics') }}/" + this.value)
                 .then(r => r.json())
                 .then(data => data.forEach(t => {
-                    subtopicSel.innerHTML += `<option value="${t.id}">${t.name}</option>`;
+                    const opt = document.createElement('option');
+                    opt.value = t.id;
+                    opt.textContent = t.name;
+                    subtopicSel.appendChild(opt);
                 }));
         }
     });

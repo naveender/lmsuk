@@ -1521,7 +1521,7 @@
                                             @endif
 
                                             @if(!empty($question->description))
-                                                <div class="rs-q-desc">{!! $question->description !!}</div>
+                                                <div class="rs-q-desc">{!! \App\Services\HtmlSanitizer::sanitizeRichText($question->description) !!}</div>
                                             @endif
 
                                             @if($question->image || ($question->images && count($question->images) > 0))
@@ -1704,7 +1704,7 @@
                                                     </div>
                                                     @if($question->explanation)
                                                         <div class="rs-explanation-body mb-1">
-                                                            {!! $question->explanation !!}
+                                                            {!! \App\Services\HtmlSanitizer::sanitizeRichText($question->explanation) !!}
                                                         </div>
                                                     @endif
                                                     @if($question->explanation_images && count($question->explanation_images) > 0)

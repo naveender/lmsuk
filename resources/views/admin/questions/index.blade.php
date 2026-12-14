@@ -427,7 +427,7 @@
                                 optionsHtml += `
                                                                                                 <div class="question-opt-item ${opt.is_correct ? 'is-correct' : ''}">
                                                                                                     <span class="font-weight-bold mr-2">${String.fromCharCode(65 + idx)}.</span>
-                                                                                                    <span>${opt.option_text || ''}</span>
+                                                                                                    <span>${escapeHtml(opt.option_text || '')}</span>
                                                                                                     ${isCorrect}
                                                                                                 </div>
                                                                                             `;
@@ -437,30 +437,30 @@
 
                         $('#questionModalContent').html(`
                                                                                         <div class="mb-3">
-                                                                                            <span class="badge badge-light-primary mr-1">${data.subject_name}</span>
-                                                                                            <span class="badge badge-light-secondary mr-1">${data.topic_name}</span>
-                                                                                            <span class="badge badge-light-info mr-1">${data.subtopic_name}</span>
+                                                                                            <span class="badge badge-light-primary mr-1">${escapeHtml(data.subject_name)}</span>
+                                                                                            <span class="badge badge-light-secondary mr-1">${escapeHtml(data.topic_name)}</span>
+                                                                                            <span class="badge badge-light-info mr-1">${escapeHtml(data.subtopic_name)}</span>
                                                                                             <span class="badge ${q.is_active ? 'badge-light-success' : 'badge-light-danger'}">${q.is_active ? 'Active' : 'Inactive'}</span>
                                                                                         </div>
 
                                                                                         <div class="card p-2 bg-light border-0 mb-3" style="border-radius: 8px;">
                                                                                             <h6 class="font-weight-bold text-dark mb-1">Question Title / Prompt:</h6>
-                                                                                            <div class="text-dark font-medium-1">${q.title}</div>
+                                                                                            <div class="text-dark font-medium-1">${escapeHtml(q.title)}</div>
                                                                                             ${q.description ? `<div class="mt-1 font-small-3">${q.description}</div>` : ''}
                                                                                         </div>
 
                                                                                         <div class="row mb-3">
                                                                                             <div class="col-md-4">
                                                                                                 <small class="d-block">Type</small>
-                                                                                                <strong>${data.type_label || q.type}</strong>
+                                                                                                <strong>${escapeHtml(data.type_label || q.type)}</strong>
                                                                                             </div>
                                                                                             <div class="col-md-4">
                                                                                                 <small class="d-block">Difficulty</small>
-                                                                                                <strong class="text-capitalize">${q.difficulty || 'N/A'}</strong>
+                                                                                                <strong class="text-capitalize">${escapeHtml(q.difficulty || 'N/A')}</strong>
                                                                                             </div>
                                                                                             <div class="col-md-4">
                                                                                                 <small class="d-block">Marks</small>
-                                                                                                <strong>${q.marks || 1} Points</strong>
+                                                                                                <strong>${escapeHtml(q.marks || 1)} Points</strong>
                                                                                             </div>
                                                                                         </div>
 
@@ -496,7 +496,7 @@
             if (typeof Swal !== 'undefined') {
                 Swal.fire({
                     title: 'Delete Question?',
-                    html: `Are you sure you want to delete <strong>"${questionTitle}"</strong>?<br><small>This will safely remove the question and its associated options.</small>`,
+                    html: `Are you sure you want to delete <strong>"${escapeHtml(questionTitle)}"</strong>?<br><small>This will safely remove the question and its associated options.</small>`,
                     icon: 'warning',
                     showCancelButton: true,
                     confirmButtonColor: '#FA2833',

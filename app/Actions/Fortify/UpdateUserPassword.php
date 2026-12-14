@@ -27,6 +27,11 @@ class UpdateUserPassword implements UpdatesUserPasswords
 
         $user->forceFill([
             'password' => Hash::make($input['password']),
+            'remember_token' => \Illuminate\Support\Str::random(60),
         ])->save();
+
+        if (request()->hasSession()) {
+            request()->session()->regenerate();
+        }
     }
 }
