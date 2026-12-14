@@ -1499,6 +1499,44 @@ body.sidebar-collapsed .modern-sidebar .profile-card {
     border-radius: 4px;
 }
 
+/* Responsive Table Container (overrides style.css overflow: hidden so columns never get cut off) */
+.table-responsive {
+    display: block;
+    width: 100%;
+    overflow-x: auto !important;
+    overflow-y: visible;
+    -webkit-overflow-scrolling: touch;
+}
+
+.card.theme-card .table-responsive {
+    border-radius: 0;
+}
+
+.table-responsive::-webkit-scrollbar {
+    height: 7px;
+}
+
+.table-responsive::-webkit-scrollbar-track {
+    background: #F1F5F9;
+}
+
+.table-responsive::-webkit-scrollbar-thumb {
+    background: #CBD5E1;
+    border-radius: 999px;
+}
+
+.table-responsive::-webkit-scrollbar-thumb:hover {
+    background: #94A3B8;
+}
+
+body.dark-layout .table-responsive::-webkit-scrollbar-track {
+    background: #0F172A;
+}
+
+body.dark-layout .table-responsive::-webkit-scrollbar-thumb {
+    background: #475569;
+}
+
 /* Modern Clean Table */
 .theme-table {
     width: 100%;
@@ -1555,6 +1593,7 @@ body.sidebar-collapsed .modern-sidebar .profile-card {
     display: flex;
     align-items: center;
     gap: 10px;
+    min-width: 0;
 }
 
 .student-avatar-img {
@@ -1569,6 +1608,11 @@ body.sidebar-collapsed .modern-sidebar .profile-card {
 .student-name-text {
     font-weight: 600;
     color: #1A2846;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    line-height: 1.35;
 }
 
 /* Parent User Link */
@@ -1579,11 +1623,136 @@ body.sidebar-collapsed .modern-sidebar .profile-card {
     display: inline-flex;
     align-items: center;
     gap: 5px;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.parent-link svg,
+.parent-link i {
+    flex-shrink: 0;
+}
+
+.parent-link span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .parent-link:hover {
     color: var(--theme-primary-mid);
     text-decoration: underline;
+}
+
+/* Students Table Responsive Column Wrapping & Sizing */
+#studentsTable thead th,
+#studentsTable tbody td {
+    padding: 11px 8px;
+}
+
+#studentsTable thead th {
+    white-space: normal;
+    line-height: 1.3;
+}
+
+#studentsTable th[data-col="index"],
+#studentsTable td[data-col="index"],
+#studentsTable th[data-col="student_id"],
+#studentsTable td[data-col="student_id"],
+#studentsTable th[data-col="phone"],
+#studentsTable td[data-col="phone"],
+#studentsTable th[data-col="status"],
+#studentsTable td[data-col="status"],
+#studentsTable th[data-col="actions"],
+#studentsTable td[data-col="actions"] {
+    white-space: nowrap;
+}
+
+#studentsTable th[data-col="student_name"],
+#studentsTable td[data-col="student_name"] {
+    min-width: 165px;
+    white-space: normal;
+}
+
+#studentsTable td[data-col="student_name"] .student-profile-cell {
+    max-width: 215px;
+}
+
+#studentsTable th[data-col="year_class"],
+#studentsTable td[data-col="year_class"] {
+    min-width: 100px;
+    white-space: normal;
+}
+
+#studentsTable td[data-col="year_class"] > span {
+    display: inline-block;
+    max-width: 145px;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+#studentsTable th[data-col="parent"],
+#studentsTable td[data-col="parent"] {
+    min-width: 120px;
+    white-space: normal;
+}
+
+#studentsTable td[data-col="parent"] .parent-link,
+#studentsTable td[data-col="parent"] > div {
+    max-width: 165px;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+#studentsTable th[data-col="email"],
+#studentsTable td[data-col="email"] {
+    min-width: 140px;
+    white-space: normal;
+}
+
+#studentsTable td[data-col="email"] > span {
+    display: inline-block;
+    max-width: 190px;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+@media (max-width: 767.98px) {
+    .table-header-toolbar,
+    .table-footer-bar {
+        padding: 14px 16px;
+    }
+
+    .table-actions-toolbar {
+        width: 100%;
+    }
+
+    #studentsTable thead th {
+        white-space: nowrap;
+        padding: 10px 8px;
+    }
+
+    #studentsTable tbody td {
+        padding: 10px 8px;
+        font-size: 12.5px;
+    }
+
+    #studentsTable th[data-col="student_name"],
+    #studentsTable td[data-col="student_name"] {
+        min-width: 180px;
+    }
+
+    #studentsTable td[data-col="student_name"] .student-profile-cell {
+        max-width: 220px;
+    }
+
+    #studentsTable th[data-col="email"],
+    #studentsTable td[data-col="email"] {
+        min-width: 165px;
+    }
+
+    #studentsTable td[data-col="email"] > span {
+        max-width: 210px;
+    }
 }
 
 /* Status Badges (Active, Pending, Inactive) */
