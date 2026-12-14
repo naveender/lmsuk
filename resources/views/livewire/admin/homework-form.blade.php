@@ -551,6 +551,11 @@
                                     </div>
                                     <div class="btn-group">
                                         @if($homeworkId)
+                                            <a href="{{ route('admin.homeworks.view-file', $homeworkId) }}"
+                                                target="_blank" rel="noopener"
+                                                class="btn btn-outline-info btn-sm p-50 mr-50" title="View current file">
+                                                <i class="feather icon-eye"></i>
+                                            </a>
                                             <a href="{{ route('admin.homeworks.download', $homeworkId) }}"
                                                 class="btn btn-outline-primary btn-sm p-50 mr-50" title="Download current file">
                                                 <i class="feather icon-download"></i>

@@ -215,6 +215,8 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
     Route::post('admin/papers/{paper}/assign', [AdminPaperController::class, 'assign'])->name('admin.papers.assign');
 
     // Homework Management
+    Route::get('admin/homeworks/{homework}/view-file', [\App\Http\Controllers\Admin\HomeworkController::class, 'viewFile'])->name('admin.homeworks.view-file');
+    Route::get('admin/homeworks/{homework}/preview', [\App\Http\Controllers\Admin\HomeworkController::class, 'preview'])->name('admin.homeworks.preview');
     Route::get('admin/homeworks/{homework}/download', [\App\Http\Controllers\Admin\HomeworkController::class, 'download'])->name('admin.homeworks.download');
     Route::patch('admin/homeworks/{homework}/toggle-status', [\App\Http\Controllers\Admin\HomeworkController::class, 'toggleStatus'])->name('admin.homeworks.toggle-status');
     Route::resource('admin/homeworks', \App\Http\Controllers\Admin\HomeworkController::class)->names([

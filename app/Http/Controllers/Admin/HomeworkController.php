@@ -109,6 +109,8 @@ class HomeworkController extends Controller
     {
         $homework->load(['subject', 'topic', 'subtopic', 'class', 'yearGroup', 'user', 'courses']);
         if ($request->ajax() || $request->wantsJson()) {
+            $fileMeta = $this->resolveHomeworkFile($homework);
+
             return response()->json([
                 'success' => true,
                 'homework' => $homework,
@@ -117,6 +119,12 @@ class HomeworkController extends Controller
                 'class_name' => $homework->class->name ?? '—',
                 'year_group_name' => $homework->yearGroup->title ?? '—',
                 'creator_name' => $homework->user->name ?? 'Admin',
+                'file_exists' => $fileMeta !== null,
+                'file_extension' => $fileMeta['extension'] ?? strtolower((string) ($homework->file_type ?: pathinfo((string) $homework->file_name, PATHINFO_EXTENSION))),
+                'formatted_file_size' => $homework->formatted_file_size,
+                'view_file_url' => route('admin.homeworks.view-file', $homework->id),
+                'preview_url' => route('admin.homeworks.preview', $homework->id),
+                'download_url' => route('admin.homeworks.download', $homework->id),
             ]);
         }
         return redirect()->route('admin.homeworks.edit', $homework->id);
@@ -167,16 +175,246 @@ class HomeworkController extends Controller
     }
 
     /**
+     * Stream the uploaded homework file inline for browser viewing.
+     */
+    public function viewFile(Homework $homework)
+    {
+        $file = $this->resolveHomeworkFile($homework);
+        if (! $file) {
+            return redirect()->back()->with('error', 'The requested file does not exist or has been deleted.');
+        }
+
+        return Storage::disk('public')->response(
+            $homework->file_path,
+            $file['fileName'],
+            ['Content-Type' => $file['mimeType']],
+            'inline'
+        );
+    }
+
+    /**
+     * Return structured file preview metadata / content for the inline preview modal.
+     */
+    public function preview(Homework $homework)
+    {
+        $file = $this->resolveHomeworkFile($homework);
+        if (! $file) {
+            return response()->json([
+                'success' => false,
+                'message' => 'The uploaded file could not be found in storage.',
+            ], 404);
+        }
+
+        $ext = $file['extension'];
+        $previewMode = 'unsupported';
+        $contentText = null;
+        $contentHtml = null;
+        $fallbackMessage = null;
+
+        if ($ext === 'pdf') {
+            $previewMode = 'pdf';
+        } elseif (in_array($ext, ['png', 'jpg', 'jpeg', 'gif', 'webp'], true)) {
+            $previewMode = 'image';
+        } elseif (in_array($ext, ['txt', 'csv', 'md', 'log'], true)) {
+            $previewMode = 'text';
+            $rawText = Storage::disk('public')->get($homework->file_path);
+            if ($rawText !== null && strlen($rawText) > 262144) {
+                $rawText = substr($rawText, 0, 262144);
+            }
+            $contentText = $rawText !== null
+                ? mb_convert_encoding($rawText, 'UTF-8', 'UTF-8, ISO-8859-1, WINDOWS-1252')
+                : '';
+        } elseif ($ext === 'docx') {
+            $extracted = $this->extractDocxHtml($homework->file_path, $file['fullPath']);
+            if ($extracted !== null) {
+                $previewMode = 'docx';
+                $contentHtml = $extracted;
+            } else {
+                $fallbackMessage = 'This DOCX document could not be parsed for inline preview. You can still download it.';
+            }
+        } else {
+            $fallbackMessage = 'Browser inline preview is not available for .' . strtoupper($ext) . ' files. Download the file to view it locally.';
+        }
+
+        return response()->json([
+            'success' => true,
+            'file_name' => $file['fileName'],
+            'file_type' => strtoupper($ext ?: 'FILE'),
+            'extension' => $ext,
+            'file_size' => $homework->formatted_file_size ?? $homework->file_size,
+            'preview_mode' => $previewMode,
+            'view_url' => route('admin.homeworks.view-file', $homework->id),
+            'download_url' => route('admin.homeworks.download', $homework->id),
+            'content_text' => $contentText,
+            'content_html' => $contentHtml,
+            'fallback_message' => $fallbackMessage,
+        ]);
+    }
+
+    /**
      * Download the homework attached file.
      */
     public function download(Homework $homework)
     {
-        if (!$homework->file_path || !Storage::disk('public')->exists($homework->file_path)) {
+        $file = $this->resolveHomeworkFile($homework);
+        if (! $file) {
             return redirect()->back()->with('error', 'The requested file does not exist or has been deleted.');
         }
 
-        $downloadName = $homework->file_name ?: basename($homework->file_path);
+        return Storage::disk('public')->download($homework->file_path, $file['fileName']);
+    }
 
-        return Storage::disk('public')->download($homework->file_path, $downloadName);
+    private function resolveHomeworkFile(Homework $homework): ?array
+    {
+        if (! $homework->file_path || ! Storage::disk('public')->exists($homework->file_path)) {
+            return null;
+        }
+
+        $disk = Storage::disk('public');
+        $fullPath = method_exists($disk, 'path') ? $disk->path($homework->file_path) : null;
+        $fileName = $homework->file_name ?: basename($homework->file_path);
+        $ext = strtolower($homework->file_type ?: pathinfo($fileName, PATHINFO_EXTENSION));
+
+        $mimeMap = [
+            'pdf' => 'application/pdf',
+            'txt' => 'text/plain; charset=utf-8',
+            'csv' => 'text/csv; charset=utf-8',
+            'doc' => 'application/msword',
+            'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'png' => 'image/png',
+            'jpg' => 'image/jpeg',
+            'jpeg' => 'image/jpeg',
+            'gif' => 'image/gif',
+            'webp' => 'image/webp',
+        ];
+
+        $mimeType = $mimeMap[$ext] ?? ($disk->mimeType($homework->file_path) ?: 'application/octet-stream');
+
+        return [
+            'fullPath' => $fullPath,
+            'fileName' => $fileName,
+            'extension' => $ext,
+            'mimeType' => $mimeType,
+        ];
+    }
+
+    /**
+     * Extract paragraphs and tables from a DOCX package into escaped HTML without external dependencies.
+     */
+    private function extractDocxHtml(string $storagePath, ?string $localPath = null): ?string
+    {
+        if (! class_exists(\ZipArchive::class) || ! class_exists(\DOMDocument::class)) {
+            return null;
+        }
+
+        $zipPath = ($localPath && @is_readable($localPath)) ? $localPath : null;
+        $tempPath = null;
+
+        if ($zipPath === null) {
+            $bytes = Storage::disk('public')->get($storagePath);
+            if ($bytes === null) {
+                return null;
+            }
+            $tempPath = tempnam(sys_get_temp_dir(), 'hw_docx_');
+            if ($tempPath === false || file_put_contents($tempPath, $bytes) === false) {
+                return null;
+            }
+            $zipPath = $tempPath;
+        }
+
+        try {
+            $zip = new \ZipArchive();
+            if ($zip->open($zipPath) !== true) {
+                return null;
+            }
+
+            $xmlContent = $zip->getFromName('word/document.xml');
+            $zip->close();
+        } finally {
+            if ($tempPath !== null && is_file($tempPath)) {
+                @unlink($tempPath);
+            }
+        }
+
+        if ($xmlContent === false) {
+            return null;
+        }
+
+        $previousErrorSetting = libxml_use_internal_errors(true);
+        $dom = new \DOMDocument();
+        $loaded = $dom->loadXML($xmlContent, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previousErrorSetting);
+
+        if (! $loaded) {
+            return null;
+        }
+
+        $wNs = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+        $xpath = new \DOMXPath($dom);
+        $xpath->registerNamespace('w', $wNs);
+
+        $bodyNodes = $xpath->query('/w:document/w:body/*');
+        if (! $bodyNodes) {
+            return null;
+        }
+
+        $parts = [];
+        foreach ($bodyNodes as $node) {
+            if ($node->localName === 'p') {
+                $paragraphText = $this->extractDocxParagraphText($xpath, $node);
+                if ($paragraphText === '') {
+                    continue;
+                }
+                $styleVal = $xpath->evaluate('string(.//w:pPr/w:pStyle/@w:val)', $node);
+                $isHeading = is_string($styleVal) && stripos($styleVal, 'heading') !== false;
+                $parts[] = $isHeading
+                    ? '<h5 class="font-weight-bold text-dark mt-2 mb-1">' . e($paragraphText) . '</h5>'
+                    : '<p class="mb-1 text-dark" style="line-height: 1.6;">' . nl2br(e($paragraphText)) . '</p>';
+            } elseif ($node->localName === 'tbl') {
+                $rowsHtml = '';
+                foreach ($xpath->query('.//w:tr', $node) as $row) {
+                    $cellsHtml = '';
+                    foreach ($xpath->query('./w:tc', $row) as $cell) {
+                        $cellLines = [];
+                        foreach ($xpath->query('.//w:p', $cell) as $cellPara) {
+                            $t = $this->extractDocxParagraphText($xpath, $cellPara);
+                            if ($t !== '') {
+                                $cellLines[] = e($t);
+                            }
+                        }
+                        $cellsHtml .= '<td class="p-75 border">' . implode('<br>', $cellLines) . '</td>';
+                    }
+                    if ($cellsHtml !== '') {
+                        $rowsHtml .= '<tr>' . $cellsHtml . '</tr>';
+                    }
+                }
+                if ($rowsHtml !== '') {
+                    $parts[] = '<div class="table-responsive mb-2"><table class="table table-sm table-bordered mb-0">' . $rowsHtml . '</table></div>';
+                }
+            }
+        }
+
+        if (empty($parts)) {
+            return '<p class="text-muted font-italic mb-0">This DOCX document appears to have no extractable text.</p>';
+        }
+
+        return implode("\n", $parts);
+    }
+
+    private function extractDocxParagraphText(\DOMXPath $xpath, \DOMNode $paragraphNode): string
+    {
+        $buffer = '';
+        foreach ($xpath->query('.//w:t | .//w:tab | .//w:br', $paragraphNode) as $token) {
+            if ($token->localName === 'tab') {
+                $buffer .= "\t";
+            } elseif ($token->localName === 'br') {
+                $buffer .= "\n";
+            } else {
+                $buffer .= $token->textContent;
+            }
+        }
+
+        return trim($buffer);
     }
 }
