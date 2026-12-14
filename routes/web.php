@@ -151,6 +151,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
     Route::patch('admin/students/bulk-status', [AdminStudentController::class, 'bulkStatus'])->name('admin.students.bulk-status');
     Route::patch('admin/students/bulk-restore', [AdminStudentController::class, 'bulkRestore'])->name('admin.students.bulk-restore');
     Route::patch('admin/students/{student}/toggle-status', [AdminStudentController::class, 'toggleStatus'])->name('admin.students.toggle-status');
+    Route::patch('admin/students/{student}/assign-parent', [AdminStudentController::class, 'assignParent'])->name('admin.students.assign-parent');
     Route::patch('admin/students/{id}/restore', [AdminStudentController::class, 'restore'])->name('admin.students.restore');
     Route::resource('admin/students', AdminStudentController::class)->names([
         'index' => 'admin.students.index',

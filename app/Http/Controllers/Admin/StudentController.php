@@ -10,6 +10,7 @@ use App\Models\StudentDetail;
 use App\Models\ParentDetail;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use App\Models\YearGroup;
 use App\Models\AcademicYear;
 use App\Models\Classes;
@@ -63,16 +64,9 @@ class StudentController extends Controller
 
         if ($request->filled('parent_status')) {
             if ($request->parent_status === 'linked') {
-                $query->whereHas('studentDetail', function($q) {
-                    $q->whereNotNull('parent_id');
-                });
+                $query->whereHas('studentDetail.parent');
             } elseif ($request->parent_status === 'unassigned') {
-                $query->where(function($q) {
-                    $q->whereDoesntHave('studentDetail')
-                      ->orWhereHas('studentDetail', function($sq) {
-                          $sq->whereNull('parent_id');
-                      });
-                });
+                $query->whereDoesntHave('studentDetail.parent');
             }
         }
 
@@ -84,9 +78,10 @@ class StudentController extends Controller
         $trashedCount = User::onlyTrashed()->where('role', 'student')->count();
         $yearGroups = YearGroup::where('is_active', 1)->get();
         $classes = Classes::where('is_active', true)->orderBy('name')->get();
+        $parents = User::where('role', 'parent')->with('parentDetail')->orderBy('name')->get();
 
         $students = $query->latest()->paginate(15);
-        return view('admin.students.index', compact('students', 'totalStudents', 'trashedCount', 'yearGroups', 'classes'));
+        return view('admin.students.index', compact('students', 'totalStudents', 'trashedCount', 'yearGroups', 'classes', 'parents'));
     }
 
     public function create()
@@ -339,6 +334,49 @@ class StudentController extends Controller
         });
 
         return $this->respondUserAction($request, true, "Student \"{$studentUser->name}\" restored successfully.");
+    }
+
+    public function assignParent(Request $request, User $student)
+    {
+        if ($student->role !== 'student') {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'parent_id' => [
+                'required',
+                'integer',
+                Rule::exists('users', 'id')->where(fn ($q) => $q->where('role', 'parent')->whereNull('deleted_at')),
+            ],
+        ]);
+
+        $parent = User::with('parentDetail')
+            ->where('role', 'parent')
+            ->findOrFail($validated['parent_id']);
+
+        if ($student->studentDetail) {
+            $student->studentDetail->update(['parent_id' => $parent->id]);
+        } else {
+            $student->studentDetail()->create(['parent_id' => $parent->id]);
+        }
+
+        return $this->respondUserAction(
+            $request,
+            true,
+            "Parent \"{$parent->name}\" assigned to \"{$student->name}\" successfully.",
+            null,
+            200,
+            [
+                'parent' => [
+                    'id' => $parent->id,
+                    'name' => $parent->name,
+                    'email' => $parent->email,
+                    'phone' => $parent->parentDetail?->phone ?? 'Not Available',
+                    'relation' => $parent->parentDetail?->relation ?? 'Guardian',
+                    'show_url' => route('admin.parents.show', $parent->id),
+                ],
+            ]
+        );
     }
 
     public function bulkDestroy(Request $request)
