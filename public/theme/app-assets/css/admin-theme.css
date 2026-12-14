@@ -175,9 +175,23 @@ body.admin-theme-active .content-wrapper,
     text-decoration: none;
 }
 
+@media (min-width: 1200px) {
+    body:not(.sidebar-collapsed) .admin-header-brand-logo {
+        display: none;
+    }
+}
+
 .admin-header-brand-logo img {
     height: 38px;
     width: auto;
+}
+
+@media (max-width: 575.98px) {
+    .admin-header-brand-logo img {
+        height: 28px;
+        max-width: 120px;
+        object-fit: contain;
+    }
 }
 
 /* Brand Logo Dark / Light Adaptability */

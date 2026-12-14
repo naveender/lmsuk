@@ -17,12 +17,12 @@
         <div class="navbar-wrapper w-100">
             <div class="navbar-container content d-flex align-items-center justify-content-between w-100">
                 
-                <!-- Left Section: Mobile Toggle & Brand Logo -->
+                <!-- Left Section: Mobile Toggle & Brand Logo (shown when sidebar is collapsed or off-canvas) -->
                 <div class="navbar-left-area d-flex align-items-center">
                     <button type="button" class="admin-nav-icon-btn mobile-menu-btn d-xl-none mr-1" id="adminMobileMenuToggle" aria-label="Toggle Navigation">
                         <i class="feather icon-menu"></i>
                     </button>
-                    <a href="{{ route('admin.dashboard') }}" class="admin-header-brand-logo d-none d-sm-flex align-items-center">
+                    <a href="{{ route('admin.dashboard') }}" class="admin-header-brand-logo">
                         <img src="{{ asset('theme/app-assets/images/logo/Aspire-Learner-Horizontal-Full-Logo.png') }}" alt="Aspire Learners" class="brand-logo-light" height="38">
                         <img src="{{ asset('theme/app-assets/images/logo/Aspire-Learner-horizontal-white-Full-Logo.png') }}" alt="Aspire Learners" class="brand-logo-dark" height="38">
                     </a>
