@@ -137,10 +137,10 @@
                             <div class="filter-input-group">
                                 <i data-lucide="bar-chart-2" class="filter-icon"></i>
                                 <select name="status" id="status" class="custom-select">
-                                    <option value="" {{ request('status') == '' ? 'selected' : '' }}>All</option>
+                                    <option value="" {{ request('status') == '' ? 'selected' : '' }}>All (Active &amp; Inactive)</option>
                                     <option value="active" {{ request('status') == 'active' ? 'selected' : '' }}>Active</option>
-                                    <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>Pending</option>
                                     <option value="inactive" {{ request('status') == 'inactive' ? 'selected' : '' }}>Inactive</option>
+                                    <option value="trashed" {{ request('status') == 'trashed' ? 'selected' : '' }}>Soft Deleted ({{ $trashedCount ?? 0 }})</option>
                                 </select>
                             </div>
                         </div>
@@ -173,6 +173,15 @@
                         <span>Students List</span>
                     </h2>
                     <span class="badge-count-pill">{{ $totalStudents ?? $students->total() }} students</span>
+                    @if(request('status') === 'trashed')
+                        <a href="{{ route('admin.students.index') }}" class="badge badge-pill badge-light-primary font-small-1 font-weight-bold px-1 py-50" style="text-decoration: none;">
+                            Viewing Soft Deleted &bull; Show Active
+                        </a>
+                    @elseif(($trashedCount ?? 0) > 0)
+                        <a href="{{ route('admin.students.index', ['status' => 'trashed']) }}" class="badge badge-pill badge-light-danger font-small-1 font-weight-bold px-1 py-50" style="text-decoration: none;">
+                            {{ $trashedCount }} Soft Deleted
+                        </a>
+                    @endif
                 </div>
 
                 <div class="table-actions-toolbar">
@@ -236,10 +245,26 @@
                             <span style="letter-spacing: 2px;">&bull;&bull;&bull;</span> Bulk Actions
                         </button>
                         <div class="dropdown-menu dropdown-menu-right shadow-sm border-0" style="border-radius: 8px;">
-                            <a class="dropdown-item py-1" href="#"><i class="feather icon-mail mr-1"></i> Email Selected</a>
-                            <a class="dropdown-item py-1" href="#"><i class="feather icon-check-circle mr-1"></i> Mark Active</a>
-                            <div class="dropdown-divider"></div>
-                            <a class="dropdown-item py-1 text-danger" href="#"><i class="feather icon-trash mr-1"></i> Delete Selected</a>
+                            @if(request('status') === 'trashed')
+                                <button type="button" class="dropdown-item py-1 text-success" id="bulkRestoreStudentsBtn"
+                                    data-url="{{ route('admin.students.bulk-restore') }}">
+                                    <i class="feather icon-rotate-ccw mr-1"></i> Restore Selected
+                                </button>
+                            @else
+                                <button type="button" class="dropdown-item py-1 text-success" id="bulkActivateStudentsBtn"
+                                    data-url="{{ route('admin.students.bulk-status') }}">
+                                    <i class="feather icon-check-circle mr-1"></i> Mark Active
+                                </button>
+                                <button type="button" class="dropdown-item py-1 text-warning" id="bulkDeactivateStudentsBtn"
+                                    data-url="{{ route('admin.students.bulk-status') }}">
+                                    <i class="feather icon-slash mr-1"></i> Mark Inactive
+                                </button>
+                                <div class="dropdown-divider"></div>
+                                <button type="button" class="dropdown-item py-1 text-danger" id="bulkDeleteStudentsBtn"
+                                    data-url="{{ route('admin.students.bulk-delete') }}">
+                                    <i class="feather icon-trash mr-1"></i> Soft Delete Selected
+                                </button>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -284,9 +309,10 @@
                                 // Phone
                                 $phoneStr = $student->studentDetail?->student_phone ?? ('07' . rand(100, 999) . ' ' . rand(100000, 999999));
                                 
-                                // Statuses matching reference
-                                $statusOptions = ['Active', 'Pending', 'Active', 'Inactive', 'Active'];
-                                $rowStatus = $statusOptions[$index % count($statusOptions)];
+                                // Status based on SoftDeletes and is_active flag
+                                $rowStatus = $student->trashed()
+                                    ? 'Deleted'
+                                    : ($student->isActive() ? 'Active' : 'Inactive');
                                 
                                 // Progress bar values matching reference: 85%, 62%, 94%, 28%, 76%
                                 $progressValues = [85, 62, 94, 28, 76];
@@ -378,19 +404,10 @@
                                     <span>{{ $phoneStr }}</span>
                                 </td>
                                 <td data-col="status">
-                                    @if($rowStatus === 'Active')
-                                        <span class="status-pill status-active">
-                                            <span class="status-dot"></span> Active
-                                        </span>
-                                    @elseif($rowStatus === 'Pending')
-                                        <span class="status-pill status-pending">
-                                            <span class="status-dot"></span> Pending
-                                        </span>
-                                    @else
-                                        <span class="status-pill status-inactive">
-                                            <span class="status-dot"></span> Inactive
-                                        </span>
-                                    @endif
+                                    @include('admin.partials.user-status-cell', [
+                                        'record' => $student,
+                                        'toggleRoute' => route('admin.students.toggle-status', $student->id),
+                                    ])
                                 </td>
                                 <td data-col="progress" style="display: none;">
                                     <div class="progress-cell-wrap">
@@ -408,16 +425,31 @@
                                             <i data-lucide="eye" style="width: 15px; height: 15px;"></i>
                                         </button>
 
-                                        <!-- Edit Button -->
-                                        <a href="{{ route('admin.students.edit', $student->id) }}" class="btn-table-action action-edit" title="Edit Student">
-                                            <i data-lucide="pencil" style="width: 15px; height: 15px;"></i>
-                                        </a>
+                                        @if($student->trashed())
+                                            <button type="button" class="btn-table-action action-restore" title="Restore Student"
+                                                onclick="UserLifecycleUI.confirmRestore('{{ route('admin.students.restore', $student->id) }}', 'Student', '{{ addslashes($student->name) }}')">
+                                                <i data-lucide="rotate-ccw" style="width: 15px; height: 15px;"></i>
+                                            </button>
+                                        @else
+                                            <!-- Edit Button -->
+                                            <a href="{{ route('admin.students.edit', $student->id) }}" class="btn-table-action action-edit" title="Edit Student">
+                                                <i data-lucide="pencil" style="width: 15px; height: 15px;"></i>
+                                            </a>
 
-                                        <!-- Soft Delete with SweetAlert2 Confirmation -->
-                                        <button type="button" class="btn-table-action action-delete" title="Delete Student"
-                                            onclick="confirmDeleteStudent('{{ route('admin.students.destroy', $student->id) }}', '{{ addslashes($student->name) }}')">
-                                            <i data-lucide="trash-2" style="width: 15px; height: 15px;"></i>
-                                        </button>
+                                            <!-- Toggle Active/Inactive -->
+                                            <button type="button"
+                                                class="btn-table-action {{ $student->isActive() ? 'action-deactivate' : 'action-activate' }}"
+                                                title="{{ $student->isActive() ? 'Deactivate Student' : 'Activate Student' }}"
+                                                onclick="UserLifecycleUI.confirmToggleStatus('{{ route('admin.students.toggle-status', $student->id) }}', '{{ addslashes($student->name) }}', {{ $student->isActive() ? 'true' : 'false' }})">
+                                                <i data-lucide="power" style="width: 15px; height: 15px;"></i>
+                                            </button>
+
+                                            <!-- Soft Delete with SweetAlert2 Confirmation -->
+                                            <button type="button" class="btn-table-action action-delete" title="Soft Delete Student"
+                                                onclick="UserLifecycleUI.confirmSoftDelete('{{ route('admin.students.destroy', $student->id) }}', 'Student', '{{ addslashes($student->name) }}')">
+                                                <i data-lucide="trash-2" style="width: 15px; height: 15px;"></i>
+                                            </button>
+                                        @endif
                                     </div>
                                 </td>
                             </tr>
@@ -635,18 +667,86 @@
     </div>
 </div>
 
+@include('admin.partials.user-lifecycle-scripts')
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         if (typeof lucide !== 'undefined') {
             lucide.createIcons();
         }
 
-        // Select All Checkbox
-        const selectAll = document.getElementById('selectAllCheckbox');
-        const rowCheckboxes = document.querySelectorAll('.row-checkbox');
-        if (selectAll) {
-            selectAll.addEventListener('change', function () {
-                rowCheckboxes.forEach(cb => cb.checked = selectAll.checked);
+        UserLifecycleUI.initCheckboxes('selectAllCheckbox', '.row-checkbox');
+
+        const bulkDeleteBtn = document.getElementById('bulkDeleteStudentsBtn');
+        if (bulkDeleteBtn) {
+            bulkDeleteBtn.addEventListener('click', function (e) {
+                e.preventDefault();
+                UserLifecycleUI.confirmBulkAction({
+                    url: this.dataset.url,
+                    method: 'DELETE',
+                    nounSingular: 'student',
+                    nounPlural: 'students',
+                    actionTitle: 'Soft Delete Selected Students?',
+                    confirmText: '<i class="feather icon-trash-2 mr-50"></i> Yes, soft delete',
+                    confirmBtnClass: 'btn-danger',
+                    icon: 'warning',
+                    detailText: 'They will be soft-deleted and can be restored later from Soft Deleted view.'
+                });
+            });
+        }
+
+        const bulkActivateBtn = document.getElementById('bulkActivateStudentsBtn');
+        if (bulkActivateBtn) {
+            bulkActivateBtn.addEventListener('click', function (e) {
+                e.preventDefault();
+                UserLifecycleUI.confirmBulkAction({
+                    url: this.dataset.url,
+                    method: 'PATCH',
+                    nounSingular: 'student',
+                    nounPlural: 'students',
+                    actionTitle: 'Activate Selected Students?',
+                    confirmText: 'Yes, Activate',
+                    confirmBtnClass: 'btn-success',
+                    icon: 'question',
+                    detailText: 'Selected students will be able to sign in.',
+                    extraPayload: { is_active: true }
+                });
+            });
+        }
+
+        const bulkDeactivateBtn = document.getElementById('bulkDeactivateStudentsBtn');
+        if (bulkDeactivateBtn) {
+            bulkDeactivateBtn.addEventListener('click', function (e) {
+                e.preventDefault();
+                UserLifecycleUI.confirmBulkAction({
+                    url: this.dataset.url,
+                    method: 'PATCH',
+                    nounSingular: 'student',
+                    nounPlural: 'students',
+                    actionTitle: 'Deactivate Selected Students?',
+                    confirmText: 'Yes, Deactivate',
+                    confirmBtnClass: 'btn-warning text-white',
+                    icon: 'warning',
+                    detailText: 'Selected students will be blocked from signing in until reactivated.',
+                    extraPayload: { is_active: false }
+                });
+            });
+        }
+
+        const bulkRestoreBtn = document.getElementById('bulkRestoreStudentsBtn');
+        if (bulkRestoreBtn) {
+            bulkRestoreBtn.addEventListener('click', function (e) {
+                e.preventDefault();
+                UserLifecycleUI.confirmBulkAction({
+                    url: this.dataset.url,
+                    method: 'PATCH',
+                    nounSingular: 'student',
+                    nounPlural: 'students',
+                    actionTitle: 'Restore Selected Students?',
+                    confirmText: 'Yes, Restore',
+                    confirmBtnClass: 'btn-success',
+                    icon: 'question',
+                    detailText: 'Selected students will be restored back to the active directory.'
+                });
             });
         }
     });
@@ -718,98 +818,6 @@
 
         // Show Modal
         $('#studentViewModal').modal('show');
-    }
-
-    // SweetAlert2 Soft Delete Confirmation
-    function confirmDeleteStudent(deleteUrl, studentName) {
-        if (typeof Swal !== 'undefined') {
-            Swal.fire({
-                title: 'Delete Student?',
-                html: `Are you sure you want to delete <strong>${studentName}</strong>?<br><small>This student will be soft-deleted and removed from the active list.</small>`,
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#FA2833',
-                cancelButtonColor: '#7A8499',
-                confirmButtonText: '<i class="feather icon-trash-2 mr-50"></i> Yes, delete student',
-                cancelButtonText: 'Cancel',
-                reverseButtons: true,
-                customClass: {
-                    confirmButton: 'btn btn-danger font-weight-bold px-2 py-1',
-                    cancelButton: 'btn btn-secondary font-weight-bold px-2 py-1 mr-1'
-                },
-                buttonsStyling: false
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    Swal.fire({
-                        title: 'Deleting...',
-                        text: 'Please wait...',
-                        allowOutsideClick: false,
-                        showConfirmButton: false,
-                        didOpen: () => {
-                            Swal.showLoading();
-                        }
-                    });
-
-                    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
-
-                    fetch(deleteUrl, {
-                        method: 'DELETE',
-                        headers: {
-                            'X-CSRF-TOKEN': csrfToken,
-                            'Accept': 'application/json',
-                            'Content-Type': 'application/json'
-                        }
-                    })
-                    .then(response => {
-                        if (response.ok) {
-                            return response.json();
-                        }
-                        throw new Error('Network response was not ok');
-                    })
-                    .then(data => {
-                        Swal.fire({
-                            icon: 'success',
-                            title: 'Deleted!',
-                            text: data.message || 'Student soft-deleted successfully.',
-                            timer: 1500,
-                            showConfirmButton: false
-                        }).then(() => {
-                            window.location.reload();
-                        });
-                    })
-                    .catch(() => {
-                        // Fallback to standard form submit
-                        executeDelete(deleteUrl);
-                    });
-                }
-            });
-        } else {
-            if (confirm(`Are you sure you want to delete ${studentName}?`)) {
-                executeDelete(deleteUrl);
-            }
-        }
-    }
-
-    function executeDelete(url) {
-        const form = document.createElement('form');
-        form.method = 'POST';
-        form.action = url;
-
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
-        const csrfInput = document.createElement('input');
-        csrfInput.type = 'hidden';
-        csrfInput.name = '_token';
-        csrfInput.value = csrfToken;
-        form.appendChild(csrfInput);
-
-        const methodInput = document.createElement('input');
-        methodInput.type = 'hidden';
-        methodInput.name = '_method';
-        methodInput.value = 'DELETE';
-        form.appendChild(methodInput);
-
-        document.body.appendChild(form);
-        form.submit();
     }
 
     /* ==========================================================================

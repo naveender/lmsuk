@@ -1891,6 +1891,28 @@ body.dark-layout .table-responsive::-webkit-scrollbar-thumb {
     transform: scale(1.08);
 }
 
+.btn-table-action.action-activate,
+.btn-table-action.action-restore {
+    background-color: var(--theme-success-light);
+    color: var(--theme-success);
+}
+.btn-table-action.action-activate:hover,
+.btn-table-action.action-restore:hover {
+    background-color: #D6F4E2;
+    color: #15803D;
+    transform: scale(1.08);
+}
+
+.btn-table-action.action-deactivate {
+    background-color: var(--theme-warning-light);
+    color: var(--theme-warning);
+}
+.btn-table-action.action-deactivate:hover {
+    background-color: #FEE9CD;
+    color: #B45309;
+    transform: scale(1.08);
+}
+
 /* Table Footer & Pagination */
 .table-footer-bar {
     display: flex;

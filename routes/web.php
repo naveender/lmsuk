@@ -133,6 +133,11 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
     ]);
 
     // Users Management
+    Route::delete('admin/users/bulk-delete', [AdminUsersController::class, 'bulkDestroy'])->name('admin.users.bulk-delete');
+    Route::patch('admin/users/bulk-status', [AdminUsersController::class, 'bulkStatus'])->name('admin.users.bulk-status');
+    Route::patch('admin/users/bulk-restore', [AdminUsersController::class, 'bulkRestore'])->name('admin.users.bulk-restore');
+    Route::patch('admin/users/{user}/toggle-status', [AdminUsersController::class, 'toggleStatus'])->name('admin.users.toggle-status');
+    Route::patch('admin/users/{id}/restore', [AdminUsersController::class, 'restore'])->name('admin.users.restore');
     Route::resource('admin/users', AdminUsersController::class)->names([
         'index' => 'admin.users.index',
         'create' => 'admin.users.create',
@@ -142,6 +147,11 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
         'destroy' => 'admin.users.destroy',
     ]);
 
+    Route::delete('admin/students/bulk-delete', [AdminStudentController::class, 'bulkDestroy'])->name('admin.students.bulk-delete');
+    Route::patch('admin/students/bulk-status', [AdminStudentController::class, 'bulkStatus'])->name('admin.students.bulk-status');
+    Route::patch('admin/students/bulk-restore', [AdminStudentController::class, 'bulkRestore'])->name('admin.students.bulk-restore');
+    Route::patch('admin/students/{student}/toggle-status', [AdminStudentController::class, 'toggleStatus'])->name('admin.students.toggle-status');
+    Route::patch('admin/students/{id}/restore', [AdminStudentController::class, 'restore'])->name('admin.students.restore');
     Route::resource('admin/students', AdminStudentController::class)->names([
         'index' => 'admin.students.index',
         'create' => 'admin.students.create',
@@ -151,6 +161,11 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
         'destroy' => 'admin.students.destroy',
     ]);
 
+    Route::delete('admin/parents/bulk-delete', [AdminParentController::class, 'bulkDestroy'])->name('admin.parents.bulk-delete');
+    Route::patch('admin/parents/bulk-status', [AdminParentController::class, 'bulkStatus'])->name('admin.parents.bulk-status');
+    Route::patch('admin/parents/bulk-restore', [AdminParentController::class, 'bulkRestore'])->name('admin.parents.bulk-restore');
+    Route::patch('admin/parents/{parent}/toggle-status', [AdminParentController::class, 'toggleStatus'])->name('admin.parents.toggle-status');
+    Route::patch('admin/parents/{id}/restore', [AdminParentController::class, 'restore'])->name('admin.parents.restore');
     Route::resource('admin/parents', AdminParentController::class)->names([
         'index' => 'admin.parents.index',
         'create' => 'admin.parents.create',

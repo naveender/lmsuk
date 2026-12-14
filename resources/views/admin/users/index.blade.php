@@ -67,7 +67,7 @@
                     <div class="row g-3">
                         
                         <!-- 1. Search Keyword -->
-                        <div class="col-xl-4 col-lg-4 col-md-6 col-12 mb-2 mb-xl-0">
+                        <div class="col-xl-3 col-lg-3 col-md-6 col-12 mb-2 mb-xl-0">
                             <label class="filter-label" for="search">Search Keyword</label>
                             <div class="filter-input-group">
                                 <i data-lucide="search" class="filter-icon"></i>
@@ -77,7 +77,7 @@
                         </div>
 
                         <!-- 2. Role -->
-                        <div class="col-xl-4 col-lg-4 col-md-6 col-12 mb-2 mb-xl-0">
+                        <div class="col-xl-3 col-lg-3 col-md-6 col-12 mb-2 mb-xl-0">
                             <label class="filter-label" for="role">Role</label>
                             <div class="filter-input-group">
                                 <i data-lucide="shield" class="filter-icon"></i>
@@ -91,8 +91,22 @@
                             </div>
                         </div>
 
-                        <!-- 3. Date -->
-                        <div class="col-xl-4 col-lg-4 col-md-6 col-12 mb-2 mb-xl-0">
+                        <!-- 3. Status -->
+                        <div class="col-xl-3 col-lg-3 col-md-6 col-12 mb-2 mb-xl-0">
+                            <label class="filter-label" for="status">Status</label>
+                            <div class="filter-input-group">
+                                <i data-lucide="bar-chart-2" class="filter-icon"></i>
+                                <select name="status" id="status" class="custom-select">
+                                    <option value="" {{ request('status') == '' ? 'selected' : '' }}>All (Active &amp; Inactive)</option>
+                                    <option value="active" {{ request('status') == 'active' ? 'selected' : '' }}>Active</option>
+                                    <option value="inactive" {{ request('status') == 'inactive' ? 'selected' : '' }}>Inactive</option>
+                                    <option value="trashed" {{ request('status') == 'trashed' ? 'selected' : '' }}>Soft Deleted ({{ $trashedCount ?? 0 }})</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- 4. Date -->
+                        <div class="col-xl-3 col-lg-3 col-md-6 col-12 mb-2 mb-xl-0">
                             <label class="filter-label" for="date">Filter by Date</label>
                             <div class="filter-input-group">
                                 <i data-lucide="calendar" class="filter-icon"></i>
@@ -129,9 +143,45 @@
                         <span>Users List</span>
                     </h2>
                     <span class="badge-count-pill">{{ $users->total() }} users</span>
+                    @if(request('status') === 'trashed')
+                        <a href="{{ route('admin.users.index') }}" class="badge badge-pill badge-light-primary font-small-1 font-weight-bold px-1 py-50" style="text-decoration: none;">
+                            Viewing Soft Deleted &bull; Show Active
+                        </a>
+                    @elseif(($trashedCount ?? 0) > 0)
+                        <a href="{{ route('admin.users.index', ['status' => 'trashed']) }}" class="badge badge-pill badge-light-danger font-small-1 font-weight-bold px-1 py-50" style="text-decoration: none;">
+                            {{ $trashedCount }} Soft Deleted
+                        </a>
+                    @endif
                 </div>
 
                 <div class="table-actions-toolbar">
+                    <div class="dropdown d-inline-block">
+                        <button type="button" class="btn btn-action-bulk dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                            <span style="letter-spacing: 2px;">&bull;&bull;&bull;</span> Bulk Actions
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-right shadow-sm border-0" style="border-radius: 8px;">
+                            @if(request('status') === 'trashed')
+                                <button type="button" class="dropdown-item py-1 text-success" id="bulkRestoreUsersBtn"
+                                    data-url="{{ route('admin.users.bulk-restore') }}">
+                                    <i class="feather icon-rotate-ccw mr-1"></i> Restore Selected
+                                </button>
+                            @else
+                                <button type="button" class="dropdown-item py-1 text-success" id="bulkActivateUsersBtn"
+                                    data-url="{{ route('admin.users.bulk-status') }}">
+                                    <i class="feather icon-check-circle mr-1"></i> Mark Active
+                                </button>
+                                <button type="button" class="dropdown-item py-1 text-warning" id="bulkDeactivateUsersBtn"
+                                    data-url="{{ route('admin.users.bulk-status') }}">
+                                    <i class="feather icon-slash mr-1"></i> Mark Inactive
+                                </button>
+                                <div class="dropdown-divider"></div>
+                                <button type="button" class="dropdown-item py-1 text-danger" id="bulkDeleteUsersBtn"
+                                    data-url="{{ route('admin.users.bulk-delete') }}">
+                                    <i class="feather icon-trash mr-1"></i> Soft Delete Selected
+                                </button>
+                            @endif
+                        </div>
+                    </div>
                     <a href="{{ route('admin.users.create') }}" class="btn btn-action-import" title="Add User">
                         <i data-lucide="user-plus" style="width: 14px; height: 14px;"></i>
                         <span>Add User</span>
@@ -152,6 +202,7 @@
                             <th>USERNAME</th>
                             <th>EMAIL</th>
                             <th>ROLE</th>
+                            <th>STATUS</th>
                             <th>JOINED DATE</th>
                             <th style="text-align: center;">ACTIONS</th>
                         </tr>
@@ -239,6 +290,13 @@
                                     @endif
                                 </td>
                                 <td>
+                                    @include('admin.partials.user-status-cell', [
+                                        'record' => $user,
+                                        'toggleRoute' => route('admin.users.toggle-status', $user->id),
+                                        'isSelf' => auth()->id() === $user->id,
+                                    ])
+                                </td>
+                                <td>
                                     <span>{{ $user->created_at ? $user->created_at->format('d M Y') : 'N/A' }}</span>
                                 </td>
                                 <td style="text-align: center;">
@@ -249,22 +307,39 @@
                                             <i data-lucide="eye" style="width: 15px; height: 15px;"></i>
                                         </button>
 
-                                        <!-- Edit Button -->
-                                        <a href="{{ route('admin.users.edit', $user->id) }}" class="btn-table-action action-edit" title="Edit User">
-                                            <i data-lucide="pencil" style="width: 15px; height: 15px;"></i>
-                                        </a>
+                                        @if($user->trashed())
+                                            <button type="button" class="btn-table-action action-restore" title="Restore User"
+                                                onclick="UserLifecycleUI.confirmRestore('{{ route('admin.users.restore', $user->id) }}', 'User', '{{ addslashes($user->name) }}')">
+                                                <i data-lucide="rotate-ccw" style="width: 15px; height: 15px;"></i>
+                                            </button>
+                                        @else
+                                            <!-- Edit Button -->
+                                            <a href="{{ route('admin.users.edit', $user->id) }}" class="btn-table-action action-edit" title="Edit User">
+                                                <i data-lucide="pencil" style="width: 15px; height: 15px;"></i>
+                                            </a>
 
-                                        <!-- Soft Delete with SweetAlert2 Confirmation -->
-                                        <button type="button" class="btn-table-action action-delete" title="Delete User"
-                                            onclick="confirmDeleteUser('{{ route('admin.users.destroy', $user->id) }}', '{{ addslashes($user->name) }}')">
-                                            <i data-lucide="trash-2" style="width: 15px; height: 15px;"></i>
-                                        </button>
+                                            @if(auth()->id() !== $user->id)
+                                                <!-- Toggle Active/Inactive -->
+                                                <button type="button"
+                                                    class="btn-table-action {{ $user->isActive() ? 'action-deactivate' : 'action-activate' }}"
+                                                    title="{{ $user->isActive() ? 'Deactivate User' : 'Activate User' }}"
+                                                    onclick="UserLifecycleUI.confirmToggleStatus('{{ route('admin.users.toggle-status', $user->id) }}', '{{ addslashes($user->name) }}', {{ $user->isActive() ? 'true' : 'false' }})">
+                                                    <i data-lucide="power" style="width: 15px; height: 15px;"></i>
+                                                </button>
+
+                                                <!-- Soft Delete with SweetAlert2 Confirmation -->
+                                                <button type="button" class="btn-table-action action-delete" title="Soft Delete User"
+                                                    onclick="UserLifecycleUI.confirmSoftDelete('{{ route('admin.users.destroy', $user->id) }}', 'User', '{{ addslashes($user->name) }}')">
+                                                    <i data-lucide="trash-2" style="width: 15px; height: 15px;"></i>
+                                                </button>
+                                            @endif
+                                        @endif
                                     </div>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="text-center py-4">
+                                <td colspan="9" class="text-center py-4">
                                     <i data-lucide="users" style="width: 40px; height: 40px; opacity: 0.3; margin-bottom: 8px;"></i>
                                     <p class="mb-0">No users found matching your criteria.</p>
                                 </td>
@@ -421,17 +496,86 @@
     </div>
 </div>
 
+@include('admin.partials.user-lifecycle-scripts')
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         if (typeof lucide !== 'undefined') {
             lucide.createIcons();
         }
 
-        const selectAll = document.getElementById('selectAllCheckbox');
-        const rowCheckboxes = document.querySelectorAll('.row-checkbox');
-        if (selectAll) {
-            selectAll.addEventListener('change', function () {
-                rowCheckboxes.forEach(cb => cb.checked = selectAll.checked);
+        UserLifecycleUI.initCheckboxes('selectAllCheckbox', '.row-checkbox');
+
+        const bulkDeleteBtn = document.getElementById('bulkDeleteUsersBtn');
+        if (bulkDeleteBtn) {
+            bulkDeleteBtn.addEventListener('click', function (e) {
+                e.preventDefault();
+                UserLifecycleUI.confirmBulkAction({
+                    url: this.dataset.url,
+                    method: 'DELETE',
+                    nounSingular: 'user',
+                    nounPlural: 'users',
+                    actionTitle: 'Soft Delete Selected Users?',
+                    confirmText: '<i class="feather icon-trash-2 mr-50"></i> Yes, soft delete',
+                    confirmBtnClass: 'btn-danger',
+                    icon: 'warning',
+                    detailText: 'They will be soft-deleted and can be restored later from Soft Deleted view.'
+                });
+            });
+        }
+
+        const bulkActivateBtn = document.getElementById('bulkActivateUsersBtn');
+        if (bulkActivateBtn) {
+            bulkActivateBtn.addEventListener('click', function (e) {
+                e.preventDefault();
+                UserLifecycleUI.confirmBulkAction({
+                    url: this.dataset.url,
+                    method: 'PATCH',
+                    nounSingular: 'user',
+                    nounPlural: 'users',
+                    actionTitle: 'Activate Selected Users?',
+                    confirmText: 'Yes, Activate',
+                    confirmBtnClass: 'btn-success',
+                    icon: 'question',
+                    detailText: 'Selected users will be able to sign in.',
+                    extraPayload: { is_active: true }
+                });
+            });
+        }
+
+        const bulkDeactivateBtn = document.getElementById('bulkDeactivateUsersBtn');
+        if (bulkDeactivateBtn) {
+            bulkDeactivateBtn.addEventListener('click', function (e) {
+                e.preventDefault();
+                UserLifecycleUI.confirmBulkAction({
+                    url: this.dataset.url,
+                    method: 'PATCH',
+                    nounSingular: 'user',
+                    nounPlural: 'users',
+                    actionTitle: 'Deactivate Selected Users?',
+                    confirmText: 'Yes, Deactivate',
+                    confirmBtnClass: 'btn-warning text-white',
+                    icon: 'warning',
+                    detailText: 'Selected users will be blocked from signing in until reactivated.',
+                    extraPayload: { is_active: false }
+                });
+            });
+        }
+
+        const bulkRestoreBtn = document.getElementById('bulkRestoreUsersBtn');
+        if (bulkRestoreBtn) {
+            bulkRestoreBtn.addEventListener('click', function (e) {
+                e.preventDefault();
+                UserLifecycleUI.confirmBulkAction({
+                    url: this.dataset.url,
+                    method: 'PATCH',
+                    nounSingular: 'user',
+                    nounPlural: 'users',
+                    actionTitle: 'Restore Selected Users?',
+                    confirmText: 'Yes, Restore',
+                    confirmBtnClass: 'btn-success',
+                    icon: 'question',
+                    detailText: 'Selected users will be restored back to the active directory.'
+                });
             });
         }
     });
@@ -494,97 +638,6 @@
         document.getElementById('uEditButton').href = user.edit_url;
 
         $('#userViewModal').modal('show');
-    }
-
-    // SweetAlert2 Soft Delete Confirmation for Users
-    function confirmDeleteUser(deleteUrl, userName) {
-        if (typeof Swal !== 'undefined') {
-            Swal.fire({
-                title: 'Delete User?',
-                html: `Are you sure you want to delete <strong>${userName}</strong>?<br><small>This user will be soft-deleted from the system.</small>`,
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#FA2833',
-                cancelButtonColor: '#7A8499',
-                confirmButtonText: '<i class="feather icon-trash-2 mr-50"></i> Yes, delete user',
-                cancelButtonText: 'Cancel',
-                reverseButtons: true,
-                customClass: {
-                    confirmButton: 'btn btn-danger font-weight-bold px-2 py-1',
-                    cancelButton: 'btn btn-secondary font-weight-bold px-2 py-1 mr-1'
-                },
-                buttonsStyling: false
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    Swal.fire({
-                        title: 'Deleting...',
-                        text: 'Please wait...',
-                        allowOutsideClick: false,
-                        showConfirmButton: false,
-                        didOpen: () => {
-                            Swal.showLoading();
-                        }
-                    });
-
-                    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
-
-                    fetch(deleteUrl, {
-                        method: 'DELETE',
-                        headers: {
-                            'X-CSRF-TOKEN': csrfToken,
-                            'Accept': 'application/json',
-                            'Content-Type': 'application/json'
-                        }
-                    })
-                    .then(response => {
-                        if (response.ok) {
-                            return response.json();
-                        }
-                        throw new Error('Network response was not ok');
-                    })
-                    .then(data => {
-                        Swal.fire({
-                            icon: 'success',
-                            title: 'Deleted!',
-                            text: data.message || 'User soft-deleted successfully.',
-                            timer: 1500,
-                            showConfirmButton: false
-                        }).then(() => {
-                            window.location.reload();
-                        });
-                    })
-                    .catch(() => {
-                        executeUserDelete(deleteUrl);
-                    });
-                }
-            });
-        } else {
-            if (confirm(`Are you sure you want to delete ${userName}?`)) {
-                executeUserDelete(deleteUrl);
-            }
-        }
-    }
-
-    function executeUserDelete(url) {
-        const form = document.createElement('form');
-        form.method = 'POST';
-        form.action = url;
-
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
-        const csrfInput = document.createElement('input');
-        csrfInput.type = 'hidden';
-        csrfInput.name = '_token';
-        csrfInput.value = csrfToken;
-        form.appendChild(csrfInput);
-
-        const methodInput = document.createElement('input');
-        methodInput.type = 'hidden';
-        methodInput.name = '_method';
-        methodInput.value = 'DELETE';
-        form.appendChild(methodInput);
-
-        document.body.appendChild(form);
-        form.submit();
     }
 </script>
 @endsection

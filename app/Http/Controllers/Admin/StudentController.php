@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\ManagesUserLifecycle;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\User;
@@ -15,9 +16,15 @@ use App\Models\Classes;
 
 class StudentController extends Controller
 {
+    use ManagesUserLifecycle;
+
     public function index(Request $request)
     {
-        $query = User::where('role', 'student')->with(['studentDetail.parent', 'classes']);
+        $query = $this->buildUserLifecycleQuery(
+            'student',
+            $request->input('status'),
+            ['studentDetail.parent', 'classes']
+        );
 
         if ($request->filled('search')) {
             $search = trim($request->search);
@@ -74,11 +81,12 @@ class StudentController extends Controller
         }
 
         $totalStudents = User::where('role', 'student')->count();
+        $trashedCount = User::onlyTrashed()->where('role', 'student')->count();
         $yearGroups = YearGroup::where('is_active', 1)->get();
         $classes = Classes::where('is_active', true)->orderBy('name')->get();
 
         $students = $query->latest()->paginate(15);
-        return view('admin.students.index', compact('students', 'totalStudents', 'yearGroups', 'classes'));
+        return view('admin.students.index', compact('students', 'totalStudents', 'trashedCount', 'yearGroups', 'classes'));
     }
 
     public function create()
@@ -105,6 +113,7 @@ class StudentController extends Controller
             'region' => 'required|string|max:255',
             'student_phone' => 'nullable|string|max:255',
             'gender' => 'required|string|in:male,female,other',
+            'is_active' => 'nullable|boolean',
             'parent_mode' => 'required|in:existing,new',
         ];
 
@@ -134,6 +143,7 @@ class StudentController extends Controller
                     'email' => $request->parent_email,
                     'password' => Hash::make($request->parent_password),
                     'role' => 'parent',
+                    'is_active' => true,
                 ]);
 
                 $parentUser->parentDetail()->create([
@@ -155,6 +165,7 @@ class StudentController extends Controller
                 'email' => $request->email,
                 'password' => Hash::make($request->password),
                 'role' => 'student',
+                'is_active' => $request->has('is_active') ? $request->boolean('is_active') : true,
             ]);
 
             $user->studentDetail()->create([
@@ -229,6 +240,7 @@ class StudentController extends Controller
             'region' => 'required|string|max:255',
             'student_phone' => 'nullable|string|max:255',
             'gender' => 'required|string|in:male,female,other',
+            'is_active' => 'nullable|boolean',
         ]);
 
         DB::transaction(function () use ($request, $student) {
@@ -236,6 +248,7 @@ class StudentController extends Controller
                 'name' => $request->name,
                 'username' => $request->username,
                 'email' => $request->email,
+                'is_active' => $request->has('is_active') ? $request->boolean('is_active') : $student->isActive(),
             ]);
 
             if ($request->filled('password')) {
@@ -290,19 +303,56 @@ class StudentController extends Controller
         }
 
         DB::transaction(function () use ($studentUser) {
-            if ($studentUser->studentDetail) {
-                $studentUser->studentDetail->delete();
-            }
-            $studentUser->delete();
+            $this->softDeleteUserRecord($studentUser);
         });
 
-        if (request()->ajax() || request()->wantsJson()) {
-            return response()->json([
-                'success' => true,
-                'message' => 'Student soft-deleted successfully.'
-            ]);
+        return $this->respondUserAction(request(), true, 'Student soft-deleted successfully.', 'admin.students.index');
+    }
+
+    public function toggleStatus(Request $request, User $student)
+    {
+        if ($student->role !== 'student') {
+            abort(404);
         }
 
-        return redirect()->route('admin.students.index')->with('success', 'Student deleted successfully.');
+        $student->is_active = ! $student->isActive();
+        $student->save();
+
+        $statusLabel = $student->is_active ? 'activated' : 'deactivated';
+
+        return $this->respondUserAction(
+            $request,
+            true,
+            "Student \"{$student->name}\" {$statusLabel} successfully.",
+            null,
+            200,
+            ['is_active' => $student->is_active]
+        );
+    }
+
+    public function restore(Request $request, $id)
+    {
+        $studentUser = User::onlyTrashed()->where('role', 'student')->findOrFail($id);
+
+        DB::transaction(function () use ($studentUser) {
+            $this->restoreUserRecord($studentUser);
+        });
+
+        return $this->respondUserAction($request, true, "Student \"{$studentUser->name}\" restored successfully.");
+    }
+
+    public function bulkDestroy(Request $request)
+    {
+        return $this->executeBulkSoftDelete($request, 'student', 'admin.students.index', 'student', 'students');
+    }
+
+    public function bulkStatus(Request $request)
+    {
+        return $this->executeBulkStatusUpdate($request, 'student', 'admin.students.index', 'student', 'students');
+    }
+
+    public function bulkRestore(Request $request)
+    {
+        return $this->executeBulkRestore($request, 'student', 'admin.students.index', 'student', 'students');
     }
 }

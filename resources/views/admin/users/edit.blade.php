@@ -93,6 +93,21 @@
                                                             </div>
                                                         </div>
                                                     </div>
+                                                    <div class="col-12">
+                                                        <div class="form-group row">
+                                                            <div class="col-md-2"><span>Status</span></div>
+                                                            <div class="col-md-10">
+                                                                <select name="is_active" id="is_active" class="form-control" {{ auth()->id() === $user->id ? 'disabled' : '' }}>
+                                                                    <option value="1" {{ old('is_active', $user->isActive() ? '1' : '0') == '1' ? 'selected' : '' }}>Active (Can sign in)</option>
+                                                                    <option value="0" {{ old('is_active', $user->isActive() ? '1' : '0') == '0' ? 'selected' : '' }}>Inactive (Login blocked)</option>
+                                                                </select>
+                                                                @if (auth()->id() === $user->id)
+                                                                    <input type="hidden" name="is_active" value="1">
+                                                                    <small class="text-muted">You cannot deactivate your own currently signed-in account.</small>
+                                                                @endif
+                                                            </div>
+                                                        </div>
+                                                    </div>
                                                     <div class="col-md-10 offset-md-2">
                                                         <button type="submit" class="btn btn-primary mr-1 mb-1">Update</button>
                                                         <a href="{{ route('admin.users.index') }}" class="btn btn-outline-warning mb-1">Cancel</a>
