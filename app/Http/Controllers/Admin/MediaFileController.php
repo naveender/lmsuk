@@ -63,7 +63,7 @@ class MediaFileController extends Controller
         $classes = Classes::orderBy('name')->get();
         $yearGroups = YearGroup::orderBy('title')->get();
         $academicYears = AcademicYear::orderBy('name')->get();
-        $courses = Course::orderBy('name')->get();
+        $courses = Course::with(['weeks' => fn ($q) => $q->orderBy('name')])->orderBy('name')->get();
 
         return view('admin.media-files.create', compact(
             'maxUploadSize', 'subjects', 'classes', 'yearGroups', 'academicYears', 'courses'
@@ -118,7 +118,7 @@ class MediaFileController extends Controller
             $request->selected_week_id,
             $request->new_week_name,
             $request->new_week_due_date,
-            $request->has('create_new_course'),
+            $request->boolean('create_new_course'),
             $request->new_course_name
         );
 
@@ -131,7 +131,7 @@ class MediaFileController extends Controller
         $classes = Classes::orderBy('name')->get();
         $yearGroups = YearGroup::orderBy('title')->get();
         $academicYears = AcademicYear::orderBy('name')->get();
-        $courses = Course::orderBy('name')->get();
+        $courses = Course::with(['weeks' => fn ($q) => $q->orderBy('name')])->orderBy('name')->get();
 
         // Get currently assigned course details
         $assignedCourse = $mediaFile->courses()->first();
@@ -211,7 +211,7 @@ class MediaFileController extends Controller
             $request->selected_week_id,
             $request->new_week_name,
             $request->new_week_due_date,
-            $request->has('create_new_course'),
+            $request->boolean('create_new_course'),
             $request->new_course_name
         );
 
@@ -434,8 +434,8 @@ class MediaFileController extends Controller
                 ]);
             }
 
-            // Assign course if provided in request parameters
-            if ($request->filled('course_id')) {
+            // Assign course if existing course or new course creation is requested
+            if ($request->filled('course_id') || $request->boolean('create_new_course')) {
                 $this->assignToCourse(
                     $media,
                     $request->course_id,
@@ -443,7 +443,7 @@ class MediaFileController extends Controller
                     $request->selected_week_id,
                     $request->new_week_name,
                     $request->new_week_due_date,
-                    $request->create_new_course === 'true' || $request->create_new_course === '1',
+                    $request->boolean('create_new_course'),
                     $request->new_course_name
                 );
             }

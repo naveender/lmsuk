@@ -35,66 +35,6 @@
             background-size: cover;
             background-position: center;
         }
-
-        /* Segmented Control & Premium UX for Scheduling */
-        .scheduling-mode-selector {
-            display: flex;
-            gap: 15px;
-            margin-bottom: 20px;
-        }
-
-        .scheduling-mode-card {
-            flex: 1;
-            border: 2px solid #ebe9f1;
-            border-radius: 8px;
-            padding: 15px;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            background: #fff;
-        }
-
-        .scheduling-mode-card:hover {
-            border-color: #2477F9;
-            background-color: rgba(115, 103, 240, 0.02);
-        }
-
-        .scheduling-mode-card.active {
-            border-color: #2477F9;
-            background-color: rgba(115, 103, 240, 0.06);
-            box-shadow: 0 4px 12px rgba(115, 103, 240, 0.15);
-        }
-
-        .scheduling-mode-card i {
-            font-size: 1.8rem;
-            margin-bottom: 8px;
-            color: #6e6b7b;
-            display: block;
-        }
-
-        .scheduling-mode-card.active i {
-            color: #2477F9;
-        }
-
-        .scheduling-mode-card .mode-title {
-            font-weight: 700;
-            color: #5e5873;
-        }
-
-        .scheduling-mode-card .mode-desc {
-            font-size: 0.8rem;
-            color: #b9b9c3;
-            margin-top: 4px;
-        }
-
-        .scheduling-card-body {
-            border: 1px solid rgba(115, 103, 240, 0.15);
-            border-radius: 8px;
-            background-color: #fff;
-            padding: 20px;
-            margin-top: 15px;
-            box-shadow: 0 4px 20px 0 rgba(0, 0, 0, 0.05);
-        }
     </style>
 @endpush
 
@@ -363,172 +303,13 @@
                                         <hr>
 
                                         <!-- Course & Week Assignment Section -->
-                                        <div class="card bg-light border-0 shadow-none mb-2">
-                                            <div class="card-body">
-                                                <h5 class="text-primary font-weight-bold mb-1"><i
-                                                        class="feather icon-award"></i> Course & Weekly Scheduling</h5>
-                                                <p class="small">Optionally assign this video resource directly
-                                                    to a course and schedule it for a specific week.</p>
-
-                                                <!-- Step 1: Assignment Card Selector -->
-                                                <div class="scheduling-mode-selector">
-                                                    <div class="scheduling-mode-card {{ !$assignedCourseId ? 'active' : '' }}"
-                                                        id="mode_card_unassigned">
-                                                        <i class="feather icon-slash"></i>
-                                                        <div class="mode-title">General Video File</div>
-                                                        <div class="mode-desc">Unassigned Repository Asset</div>
-                                                    </div>
-                                                    <div class="scheduling-mode-card {{ $assignedCourseId ? 'active' : '' }}"
-                                                        id="mode_card_assigned">
-                                                        <i class="feather icon-award"></i>
-                                                        <div class="mode-title">Schedule to Course</div>
-                                                        <div class="mode-desc">Link to Week Timeline</div>
-                                                    </div>
-                                                </div>
-
-                                                <!-- Hidden checkbox managed programmatically -->
-                                                <input type="checkbox" id="assign_to_course_switch"
-                                                    class="custom-control-input" style="display: none;" {{ $assignedCourseId ? 'checked' : '' }}>
-
-                                                <div id="courseAssignmentSection"
-                                                    style="display: {{ $assignedCourseId ? 'block' : 'none' }};"
-                                                    class="scheduling-card-body">
-                                                    <!-- Step 2: Choose Course Mode -->
-                                                    <label class="font-weight-bold text-dark">Course Selection Mode</label>
-                                                    <div class="d-flex mb-2" style="gap: 12px;">
-                                                        <button type="button"
-                                                            class="btn btn-outline-primary btn-sm flex-fill font-weight-bold active"
-                                                            id="btn_select_existing_course">
-                                                            <i class="feather icon-list mr-25"></i> Select Existing Course
-                                                        </button>
-                                                        <button type="button"
-                                                            class="btn btn-outline-primary btn-sm flex-fill font-weight-bold"
-                                                            id="btn_create_new_course">
-                                                            <i class="feather icon-plus mr-25"></i> Create New Course
-                                                        </button>
-                                                    </div>
-
-                                                    <!-- Hidden uploader switcher -->
-                                                    <input type="checkbox" name="create_new_course"
-                                                        id="create_new_course_switch" class="custom-control-input"
-                                                        style="display: none;" value="1">
-
-                                                    <!-- Select Existing Course Input Group -->
-                                                    <div class="form-group" id="group_existing_course">
-                                                        <label for="assignment_course_id" class="font-weight-bold">Select
-                                                            Target Course <span class="text-danger">*</span></label>
-                                                        <div class="input-group">
-                                                            <div class="input-group-prepend">
-                                                                <span class="input-group-text"><i
-                                                                        class="feather icon-book"></i></span>
-                                                            </div>
-                                                            <select name="course_id" id="assignment_course_id"
-                                                                class="form-control">
-                                                                <option value="">-- Select Course --</option>
-                                                                @foreach($courses as $course)
-                                                                    <option value="{{ $course->id }}" {{ $assignedCourseId == $course->id ? 'selected' : '' }}>
-                                                                        {{ $course->name }}</option>
-                                                                @endforeach
-                                                            </select>
-                                                        </div>
-                                                    </div>
-
-                                                    <!-- Create New Course Input Group -->
-                                                    <div class="form-group" id="group_new_course" style="display: none;">
-                                                        <label for="assignment_new_course_name" class="font-weight-bold">New
-                                                            Course Name <span class="text-danger">*</span></label>
-                                                        <div class="input-group">
-                                                            <div class="input-group-prepend">
-                                                                <span class="input-group-text"><i
-                                                                        class="feather icon-edit-1"></i></span>
-                                                            </div>
-                                                            <input type="text" name="new_course_name"
-                                                                id="assignment_new_course_name" class="form-control"
-                                                                placeholder="e.g. Year 5 Mathematics Advanced">
-                                                        </div>
-                                                    </div>
-
-                                                    <hr class="my-2">
-
-                                                    <!-- Step 3: Choose Week Mode -->
-                                                    <label class="font-weight-bold text-dark">Week Assignment Mode</label>
-                                                    <div class="d-flex mb-2" style="gap: 12px;">
-                                                        <button type="button"
-                                                            class="btn btn-outline-primary btn-sm flex-fill font-weight-bold active"
-                                                            id="btn_select_existing_week">
-                                                            <i class="feather icon-calendar mr-25"></i> Assign to Existing
-                                                            Week
-                                                        </button>
-                                                        <button type="button"
-                                                            class="btn btn-outline-primary btn-sm flex-fill font-weight-bold"
-                                                            id="btn_create_new_week">
-                                                            <i class="feather icon-plus-circle mr-25"></i> Schedule a New
-                                                            Week
-                                                        </button>
-                                                    </div>
-
-                                                    <!-- Hidden dropdown selector managed programmatically -->
-                                                    <select name="week_mode" id="assignment_week_mode" class="form-control"
-                                                        style="display: none;">
-                                                        <option value="existing" {{ $assignedWeekId ? 'selected' : '' }}>
-                                                            existing</option>
-                                                        <option value="new">new</option>
-                                                    </select>
-
-                                                    <!-- Select Existing Week Input Group -->
-                                                    <div class="form-group" id="group_existing_week"
-                                                        style="display: {{ $assignedWeekId ? 'block' : 'none' }};">
-                                                        <label for="assignment_selected_week_id"
-                                                            class="font-weight-bold">Select Scheduled Week <span
-                                                                class="text-danger">*</span></label>
-                                                        <div class="input-group">
-                                                            <div class="input-group-prepend">
-                                                                <span class="input-group-text"><i
-                                                                        class="feather icon-clock"></i></span>
-                                                            </div>
-                                                            <select name="selected_week_id" id="assignment_selected_week_id"
-                                                                class="form-control">
-                                                                <option value="">-- Select Week --</option>
-                                                                @foreach($weeks as $w)
-                                                                    <option value="{{ $w->id }}" {{ $assignedWeekId == $w->id ? 'selected' : '' }}>{{ $w->name }}</option>
-                                                                @endforeach
-                                                            </select>
-                                                        </div>
-                                                    </div>
-
-                                                    <!-- Create New Week Input Group -->
-                                                    <div id="group_new_week" style="display: none;">
-                                                        <div class="form-group">
-                                                            <label for="assignment_new_week_name"
-                                                                class="font-weight-bold">New Week Title <span
-                                                                    class="text-danger">*</span></label>
-                                                            <div class="input-group">
-                                                                <div class="input-group-prepend">
-                                                                    <span class="input-group-text"><i
-                                                                            class="feather icon-folder"></i></span>
-                                                                </div>
-                                                                <input type="text" name="new_week_name"
-                                                                    id="assignment_new_week_name" class="form-control"
-                                                                    placeholder="e.g. Week 15 - Geometry Concepts">
-                                                            </div>
-                                                        </div>
-                                                        <div class="form-group">
-                                                            <label for="assignment_new_week_due_date"
-                                                                class="font-weight-bold">Assignment Due Date
-                                                                (Optional)</label>
-                                                            <div class="input-group">
-                                                                <div class="input-group-prepend">
-                                                                    <span class="input-group-text"><i
-                                                                            class="feather icon-calendar"></i></span>
-                                                                </div>
-                                                                <input type="date" name="new_week_due_date"
-                                                                    id="assignment_new_week_due_date" class="form-control">
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
+                                        @include('admin.media-files.partials.course-scheduling', [
+                                            'courses' => $courses,
+                                            'assignedCourseId' => $assignedCourseId,
+                                            'assignedWeekId' => $assignedWeekId,
+                                            'weeks' => $weeks,
+                                            'useFormFieldNames' => true,
+                                        ])
 
                                         <div class="d-flex justify-content-end">
                                             <button type="submit" class="btn btn-primary font-weight-bold mr-1">
@@ -555,129 +336,10 @@
 @push('scripts')
     <script>
         document.addEventListener('DOMContentLoaded', function () {
+            // Course Assignment bindings (managed by partials.course-scheduling)
             const assignSwitch = document.getElementById('assign_to_course_switch');
-            const courseAssignmentSection = document.getElementById('courseAssignmentSection');
             const newCourseSwitch = document.getElementById('create_new_course_switch');
-            const groupExistingCourse = document.getElementById('group_existing_course');
-            const groupNewCourse = document.getElementById('group_new_course');
             const weekModeSelect = document.getElementById('assignment_week_mode');
-            const groupExistingWeek = document.getElementById('group_existing_week');
-            const groupNewWeek = document.getElementById('group_new_week');
-            const courseSelect = document.getElementById('assignment_course_id');
-            const weekSelect = document.getElementById('assignment_selected_week_id');
-
-            // Course Weeks data map
-            const courseWeeksMap = @json($courses->mapWithKeys(fn($c) => [$c->id => $c->weeks]));
-
-            // Course Assignment Toggle
-            assignSwitch.addEventListener('change', function () {
-                courseAssignmentSection.style.display = this.checked ? 'block' : 'none';
-            });
-
-            // New Course Toggle
-            newCourseSwitch.addEventListener('change', function () {
-                if (this.checked) {
-                    groupExistingCourse.style.display = 'none';
-                    groupNewCourse.style.display = 'block';
-                    weekModeSelect.value = 'new';
-                    weekModeSelect.disabled = true;
-                    groupExistingWeek.style.display = 'none';
-                    groupNewWeek.style.display = 'block';
-                } else {
-                    groupExistingCourse.style.display = 'block';
-                    groupNewCourse.style.display = 'none';
-                    weekModeSelect.disabled = false;
-                    weekModeSelect.value = 'existing';
-                    groupExistingWeek.style.display = 'block';
-                    groupNewWeek.style.display = 'none';
-                }
-            });
-
-            // Week Mode Selection
-            weekModeSelect.addEventListener('change', function () {
-                if (this.value === 'existing') {
-                    groupExistingWeek.style.display = 'block';
-                    groupNewWeek.style.display = 'none';
-                } else {
-                    groupExistingWeek.style.display = 'none';
-                    groupNewWeek.style.display = 'block';
-                }
-            });
-
-            // Interactive Premium UI Event Listeners
-            const modeCardUnassigned = document.getElementById('mode_card_unassigned');
-            const modeCardAssigned = document.getElementById('mode_card_assigned');
-
-            modeCardUnassigned.addEventListener('click', function () {
-                modeCardUnassigned.classList.add('active');
-                modeCardAssigned.classList.remove('active');
-                assignSwitch.checked = false;
-                assignSwitch.dispatchEvent(new Event('change'));
-            });
-
-            modeCardAssigned.addEventListener('click', function () {
-                modeCardAssigned.classList.add('active');
-                modeCardUnassigned.classList.remove('active');
-                assignSwitch.checked = true;
-                assignSwitch.dispatchEvent(new Event('change'));
-            });
-
-            const btnSelectExistingCourse = document.getElementById('btn_select_existing_course');
-            const btnCreateNewCourse = document.getElementById('btn_create_new_course');
-
-            btnSelectExistingCourse.addEventListener('click', function () {
-                btnSelectExistingCourse.classList.add('active');
-                btnCreateNewCourse.classList.remove('active');
-                newCourseSwitch.checked = false;
-                newCourseSwitch.dispatchEvent(new Event('change'));
-            });
-
-            btnCreateNewCourse.addEventListener('click', function () {
-                btnCreateNewCourse.classList.add('active');
-                btnSelectExistingCourse.classList.remove('active');
-                newCourseSwitch.checked = true;
-                newCourseSwitch.dispatchEvent(new Event('change'));
-            });
-
-            const btnSelectExistingWeek = document.getElementById('btn_select_existing_week');
-            const btnCreateNewWeek = document.getElementById('btn_create_new_week');
-
-            btnSelectExistingWeek.addEventListener('click', function () {
-                btnSelectExistingWeek.classList.add('active');
-                btnCreateNewWeek.classList.remove('active');
-                weekModeSelect.value = 'existing';
-                weekModeSelect.dispatchEvent(new Event('change'));
-            });
-
-            btnCreateNewWeek.addEventListener('click', function () {
-                btnCreateNewWeek.classList.add('active');
-                btnSelectExistingWeek.classList.remove('active');
-                weekModeSelect.value = 'new';
-                weekModeSelect.dispatchEvent(new Event('change'));
-            });
-
-            // Cascading weeks list on Course Select
-            courseSelect.addEventListener('change', function () {
-                const courseId = this.value;
-                weekSelect.innerHTML = '<option value="">-- Select Week --</option>';
-
-                if (courseId && courseWeeksMap[courseId]) {
-                    const weeks = courseWeeksMap[courseId];
-                    if (weeks.length === 0) {
-                        weekModeSelect.value = 'new';
-                        btnCreateNewWeek.classList.add('active');
-                        btnSelectExistingWeek.classList.remove('active');
-                        weekModeSelect.dispatchEvent(new Event('change'));
-                    } else {
-                        weeks.forEach(w => {
-                            const opt = document.createElement('option');
-                            opt.value = w.id;
-                            opt.textContent = w.name;
-                            weekSelect.appendChild(opt);
-                        });
-                    }
-                }
-            });
 
             // Live Thumbnail Upload via AJAX
             const thumbInput = document.getElementById('thumbnailFileInput');
@@ -1041,6 +703,17 @@
                     // Start chunked upload
                     startChunkedUpload();
                 } else {
+                    if (!assignSwitch.checked) {
+                        document.getElementById('assignment_course_id').value = '';
+                        document.getElementById('assignment_selected_week_id').value = '';
+                        document.getElementById('assignment_new_course_name').value = '';
+                        document.getElementById('assignment_new_week_name').value = '';
+                        document.getElementById('assignment_new_week_due_date').value = '';
+                        newCourseSwitch.checked = false;
+                    } else if (newCourseSwitch.checked) {
+                        document.getElementById('assignment_course_id').value = '';
+                        document.getElementById('assignment_selected_week_id').value = '';
+                    }
                     // Submit form normally
                     this.submit();
                 }
