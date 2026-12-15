@@ -209,7 +209,12 @@ test('admin can preview saved paper across all question types via dedicated prev
     $this->actingAs($admin)
         ->get(route('admin.papers.index'))
         ->assertStatus(200)
-        ->assertSee(route('admin.papers.preview', $paper->id));
+        ->assertSee(route('admin.papers.preview', $paper->id))
+        ->assertSee(route('admin.papers.edit', $paper->id))
+        ->assertSee('btn-table-action action-view', false)
+        ->assertSee('btn-table-action action-assign btn-assign-paper', false)
+        ->assertSee('btn-table-action action-edit', false)
+        ->assertSee('btn-table-action action-delete', false);
 });
 
 test('admin can preview multiple choice, dropdown, picture choice, and matching text questions on edit page', function () {

@@ -308,6 +308,111 @@
         box-shadow: 0 6px 16px rgba(6, 48, 128, 0.35);
         color: #ffffff;
     }
+
+    /* Unified Modern Table Action Buttons on /admin/papers */
+    .paper-actions-cell {
+        text-align: center;
+        white-space: nowrap;
+        width: 170px;
+    }
+    .paper-action-group {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        flex-wrap: nowrap;
+    }
+    .paper-action-group .btn-table-action {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        border: 1px solid transparent;
+        position: relative;
+        transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .paper-action-group .btn-table-action:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08);
+    }
+    .paper-action-group .btn-table-action:active {
+        transform: scale(0.95);
+    }
+    .paper-action-group .btn-table-action:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(36, 119, 249, 0.28);
+    }
+    .paper-action-group .btn-table-action.action-view {
+        background-color: rgba(36, 119, 249, 0.1);
+        color: #2477F9;
+        border-color: rgba(36, 119, 249, 0.16);
+    }
+    .paper-action-group .btn-table-action.action-view:hover {
+        background-color: #DBEAFE;
+        color: #1757C1;
+        border-color: rgba(36, 119, 249, 0.35);
+    }
+    .paper-action-group .btn-table-action.action-assign {
+        background-color: rgba(16, 185, 129, 0.12);
+        color: #059669;
+        border-color: rgba(16, 185, 129, 0.2);
+    }
+    .paper-action-group .btn-table-action.action-assign:hover {
+        background-color: #D1FAE5;
+        color: #047857;
+        border-color: rgba(16, 185, 129, 0.38);
+    }
+    .paper-action-group .btn-table-action.action-assign.is-assigned::after {
+        content: '';
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background-color: #10B981;
+        box-shadow: 0 0 0 1.5px #ffffff;
+    }
+    .paper-action-group .btn-table-action.action-edit {
+        background-color: rgba(99, 102, 241, 0.11);
+        color: #4F46E5;
+        border-color: rgba(99, 102, 241, 0.18);
+    }
+    .paper-action-group .btn-table-action.action-edit:hover {
+        background-color: #E0E7FF;
+        color: #4338CA;
+        border-color: rgba(99, 102, 241, 0.36);
+    }
+    .paper-action-group .btn-table-action.action-delete {
+        background-color: rgba(250, 40, 51, 0.1);
+        color: #FA2833;
+        border-color: rgba(250, 40, 51, 0.16);
+    }
+    .paper-action-group .btn-table-action.action-delete:hover {
+        background-color: #FEE2E2;
+        color: #D91E27;
+        border-color: rgba(250, 40, 51, 0.34);
+    }
+    body.dark-layout .paper-action-group .btn-table-action.action-assign {
+        background-color: rgba(16, 185, 129, 0.2) !important;
+        color: #34D399 !important;
+        border-color: rgba(16, 185, 129, 0.3) !important;
+    }
+    body.dark-layout .paper-action-group .btn-table-action.action-assign:hover {
+        background-color: rgba(16, 185, 129, 0.32) !important;
+        color: #6EE7B7 !important;
+    }
+    body.dark-layout .paper-action-group .btn-table-action.action-assign.is-assigned::after {
+        box-shadow: 0 0 0 1.5px #1E293B;
+    }
+    body.dark-layout .paper-action-group .btn-table-action.action-edit {
+        background-color: rgba(129, 140, 248, 0.2) !important;
+        color: #A5B4FC !important;
+        border-color: rgba(129, 140, 248, 0.3) !important;
+    }
+    body.dark-layout .paper-action-group .btn-table-action.action-edit:hover {
+        background-color: rgba(129, 140, 248, 0.32) !important;
+        color: #C7D2FE !important;
+    }
 </style>
 @endpush
 
@@ -449,19 +554,19 @@
             </div>
             <div class="table-responsive">
                 <table class="table theme-table">
-                                        <thead class="bg-light">
-                                            <tr>
-                                                <th class="py-1">#</th>
-                                                <th class="py-1">Paper Details</th>
-                                                <th class="py-1">Type</th>
-                                                <th class="py-1">Subject</th>
-                                                <th class="py-1">Class / Year</th>
-                                                <th class="py-1">Questions</th>
-                                                <th class="py-1">Total Marks</th>
-                                                <th class="py-1">Time</th>
-                                                <th class="py-1 text-right pr-2">Actions</th>
-                                            </tr>
-                                        </thead>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Paper Details</th>
+                            <th>Type</th>
+                            <th>Subject</th>
+                            <th>Class / Year</th>
+                            <th class="text-center">Questions</th>
+                            <th class="text-center">Total Marks</th>
+                            <th>Time</th>
+                            <th class="text-center" style="width: 170px;">Actions</th>
+                        </tr>
+                    </thead>
                                         <tbody>
                                             @forelse($papers as $index => $paper)
                                                 <tr id="paper-row-{{ $paper->id }}">
@@ -524,27 +629,47 @@
                                                         {{ ($paper->questions_count ?? $paper->questions()->count()) * ($paper->default_marks ?: 1) }}
                                                     </td>
                                                     <td class="align-middle font-weight-bold">{{ $paper->total_time }} min</td>
-                                                    <td class="align-middle text-right pr-2">
-                                                        <a href="{{ route('admin.papers.preview', $paper->id) }}"
-                                                            class="btn btn-sm btn-flat-success mr-25" title="Preview Complete Paper">
-                                                            <i class="feather icon-eye font-medium-1"></i> Preview
-                                                        </a>
-                                                        <button type="button"
-                                                            class="btn btn-sm btn-flat-info mr-25 btn-assign-paper"
-                                                            data-id="{{ $paper->id }}" data-title="{{ $paper->title }}"
-                                                            title="Assign Paper">
-                                                            <i class="feather icon-user-check font-medium-1"></i> Assign To
-                                                        </button>
-                                                        <a href="{{ route('admin.papers.edit', $paper->id) }}"
-                                                            class="btn btn-sm btn-flat-primary mr-25" title="Edit Paper">
-                                                            <i class="feather icon-edit font-medium-1"></i> Edit
-                                                        </a>
-                                                        <button type="button"
-                                                            class="btn btn-sm btn-flat-danger"
-                                                            title="Delete Paper"
-                                                            onclick="confirmDeletePaper({{ $paper->id }}, '{{ addslashes($paper->title) }}')">
-                                                            <i class="feather icon-trash font-medium-1"></i> Delete
-                                                        </button>
+                                                    <td class="align-middle paper-actions-cell">
+                                                        @php
+                                                            $hasAssignments = $paper->assignments->isNotEmpty();
+                                                        @endphp
+                                                        <div class="action-icon-group paper-action-group">
+                                                            <a href="{{ route('admin.papers.preview', $paper->id) }}"
+                                                                class="btn-table-action action-view"
+                                                                data-toggle="tooltip"
+                                                                data-placement="top"
+                                                                title="Preview Complete Paper"
+                                                                aria-label="Preview Complete Paper">
+                                                                <i data-lucide="eye" style="width: 15px; height: 15px;"></i>
+                                                            </a>
+                                                            <button type="button"
+                                                                class="btn-table-action action-assign btn-assign-paper {{ $hasAssignments ? 'is-assigned' : '' }}"
+                                                                data-id="{{ $paper->id }}"
+                                                                data-title="{{ $paper->title }}"
+                                                                data-toggle="tooltip"
+                                                                data-placement="top"
+                                                                title="{{ $hasAssignments ? 'Manage Assignments' : 'Assign Paper' }}"
+                                                                aria-label="{{ $hasAssignments ? 'Manage Assignments' : 'Assign Paper' }}">
+                                                                <i data-lucide="user-check" style="width: 15px; height: 15px;"></i>
+                                                            </button>
+                                                            <a href="{{ route('admin.papers.edit', $paper->id) }}"
+                                                                class="btn-table-action action-edit"
+                                                                data-toggle="tooltip"
+                                                                data-placement="top"
+                                                                title="Edit Paper"
+                                                                aria-label="Edit Paper">
+                                                                <i data-lucide="pencil" style="width: 15px; height: 15px;"></i>
+                                                            </a>
+                                                            <button type="button"
+                                                                class="btn-table-action action-delete"
+                                                                data-toggle="tooltip"
+                                                                data-placement="top"
+                                                                title="Delete Paper"
+                                                                aria-label="Delete Paper"
+                                                                onclick="confirmDeletePaper({{ $paper->id }}, '{{ addslashes($paper->title) }}')">
+                                                                <i data-lucide="trash-2" style="width: 15px; height: 15px;"></i>
+                                                            </button>
+                                                        </div>
                                                         <form id="delete-paper-form-{{ $paper->id }}"
                                                             action="{{ route('admin.papers.destroy', $paper->id) }}"
                                                             method="POST" style="display: none;">
@@ -562,26 +687,21 @@
                                                 </tr>
                                             @endforelse
                                         </tbody>
-                                    </table>
+                </table>
+            </div>
 
-                                    <!-- Pagination -->
-                                    <div class="table-footer-bar">
-                                        <div class="table-summary-text">
-                                            Showing {{ $papers->firstItem() ?? 0 }} to {{ $papers->lastItem() ?? 0 }} of {{ $papers->total() }} papers
-                                        </div>
-                                        <div>
-                                            {{ $papers->appends(request()->query())->links('pagination::bootstrap-5') }}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
+            <!-- Pagination -->
+            <div class="table-footer-bar">
+                <div class="table-summary-text">
+                    Showing {{ $papers->firstItem() ?? 0 }} to {{ $papers->lastItem() ?? 0 }} of {{ $papers->total() }} papers
+                </div>
+                <div>
+                    {{ $papers->appends(request()->query())->links('pagination::bootstrap-5') }}
+                </div>
             </div>
         </div>
+        </div>
     </div>
-    <!-- END: Content-->
     <!-- END: Content-->
 
     <!-- Enterprise Assign Paper Modal -->
@@ -809,6 +929,16 @@
                 // Initialize Lucide icons
                 if (typeof lucide !== 'undefined') {
                     lucide.createIcons();
+                }
+
+                // Initialize action button tooltips (hover only so clicks don't stick)
+                if (typeof $.fn.tooltip === 'function') {
+                    $('[data-toggle="tooltip"]').tooltip({
+                        trigger: 'hover',
+                        container: 'body'
+                    }).on('click', function () {
+                        $(this).tooltip('hide');
+                    });
                 }
 
                 // Update scope hint banner with informative descriptions
