@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AcademicYear;
+use App\Models\YearGroup;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -16,14 +18,75 @@ class AccountController extends Controller
     public function index()
     {
         $user = auth()->user();
+        $studentAcademic = null;
+        $parentInfo = null;
 
         if ($user->isStudent()) {
-            $user->load('studentDetail');
+            $user->load([
+                'studentDetail.parent.parentDetail',
+                'classes',
+            ]);
+
+            $detail = $user->studentDetail;
+            $classes = $user->classes ?? collect();
+
+            $rawGroupYear = $detail?->group_year ?: $classes->first()?->group_year;
+            $groupYearLabel = null;
+            if (filled($rawGroupYear)) {
+                $matchedYearGroup = YearGroup::where(function ($q) use ($rawGroupYear) {
+                    $q->where('value', $rawGroupYear)
+                        ->orWhere('title', $rawGroupYear);
+                })->first()
+                    ?? YearGroup::withTrashed()->where(function ($q) use ($rawGroupYear) {
+                        $q->where('value', $rawGroupYear)
+                            ->orWhere('title', $rawGroupYear);
+                    })->first();
+                $groupYearLabel = $matchedYearGroup?->title ?? (string) $rawGroupYear;
+            }
+
+            $rawAcademicYear = $detail?->academic_year ?: $classes->first()?->academic_year;
+            $academicYearLabel = null;
+            if (filled($rawAcademicYear)) {
+                $rawAyString = trim((string) $rawAcademicYear);
+                if (ctype_digit($rawAyString)) {
+                    $matchedAcademicYear = AcademicYear::find((int) $rawAyString)
+                        ?? AcademicYear::withTrashed()->find((int) $rawAyString);
+                    $academicYearLabel = $matchedAcademicYear?->name ?? $rawAyString;
+                } else {
+                    $matchedAcademicYear = AcademicYear::where('name', $rawAyString)->first()
+                        ?? AcademicYear::withTrashed()->where('name', $rawAyString)->first();
+                    $academicYearLabel = $matchedAcademicYear?->name ?? $rawAyString;
+                }
+            }
+
+            $studentAcademic = [
+                'student_code' => 'STU' . str_pad((string) $user->id, 3, '0', STR_PAD_LEFT),
+                'classes' => $classes,
+                'group_year' => $groupYearLabel,
+                'academic_year' => $academicYearLabel,
+                'region' => $detail?->region,
+            ];
+
+            $parent = $detail?->parent;
+            if ($parent) {
+                $parentDetail = $parent->parentDetail;
+                $parentInfo = [
+                    'name' => $parent->name,
+                    'username' => $parent->username,
+                    'email' => $parent->email,
+                    'relation' => $parentDetail?->relation ?: 'Parent / Guardian',
+                    'phone' => $parentDetail?->phone,
+                    'alternate_phone' => $parentDetail?->alternate_phone,
+                    'emergency_contact' => $parentDetail?->emergency_contact,
+                    'address' => $parentDetail?->address,
+                    'is_active' => $parent->isActive(),
+                ];
+            }
         } elseif ($user->isParent()) {
             $user->load('parentDetail');
         }
 
-        return view('account.index', compact('user'));
+        return view('account.index', compact('user', 'studentAcademic', 'parentInfo'));
     }
 
     /**
@@ -56,12 +119,15 @@ class AccountController extends Controller
 
         if ($user->isStudent()) {
             $studentDetail = $user->studentDetail;
+            $studentData = [
+                'student_phone' => $validated['student_phone'] ?? null,
+                'gender' => $validated['gender'] ?? null,
+                'date_of_birth' => $validated['date_of_birth'] ?? null,
+            ];
             if ($studentDetail) {
-                $studentDetail->update([
-                    'student_phone' => $validated['student_phone'] ?? null,
-                    'gender' => $validated['gender'] ?? null,
-                    'date_of_birth' => $validated['date_of_birth'] ?? null,
-                ]);
+                $studentDetail->update($studentData);
+            } elseif (collect($studentData)->filter(fn ($value) => filled($value))->isNotEmpty()) {
+                $user->studentDetail()->create($studentData);
             }
         } elseif ($user->isParent()) {
             $parentDetail = $user->parentDetail;
@@ -100,6 +166,8 @@ class AccountController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->route('account.index')->with('success', 'Password changed successfully.');
+        return redirect()->route('account.index')
+            ->with('success', 'Password changed successfully.')
+            ->with('tab', 'security');
     }
 }
