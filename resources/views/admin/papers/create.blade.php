@@ -20,7 +20,11 @@
                 </div>
                 <p class="admin-page-subtitle">Configure paper metadata, exam questions, timing, and passing thresholds</p>
             </div>
-            <div>
+            <div class="page-actions d-flex flex-wrap align-items-center" style="gap: 10px;">
+                <button type="button" class="btn btn-admin-add" onclick="if (window.triggerPaperFormPreview) { window.triggerPaperFormPreview(); }">
+                    <i data-lucide="eye" style="width: 17px; height: 17px;"></i>
+                    <span>Preview Complete Paper</span>
+                </button>
                 <a href="{{ route('admin.papers.index') }}" class="btn btn-admin-secondary">
                     <i data-lucide="arrow-left" style="width: 17px; height: 17px;"></i>
                     <span>Back to Papers</span>

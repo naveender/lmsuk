@@ -525,6 +525,10 @@
                                                     </td>
                                                     <td class="align-middle font-weight-bold">{{ $paper->total_time }} min</td>
                                                     <td class="align-middle text-right pr-2">
+                                                        <a href="{{ route('admin.papers.preview', $paper->id) }}"
+                                                            class="btn btn-sm btn-flat-success mr-25" title="Preview Complete Paper">
+                                                            <i class="feather icon-eye font-medium-1"></i> Preview
+                                                        </a>
                                                         <button type="button"
                                                             class="btn btn-sm btn-flat-info mr-25 btn-assign-paper"
                                                             data-id="{{ $paper->id }}" data-title="{{ $paper->title }}"
