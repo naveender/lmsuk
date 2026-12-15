@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\ParentDetail;
 use App\Models\StudentDetail;
 use App\Models\AcademicYear;
+use App\Models\YearGroup;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
 
@@ -96,18 +97,25 @@ class ParentController extends Controller
             abort(404);
         }
 
-        $parent->load(['parentDetail', 'children.user']);
+        $parent->load([
+            'parentDetail',
+            'children.user.classes',
+            'children.academicYear',
+        ]);
 
         // Get students that are not yet assigned to any parent (for linking)
         $unassignedStudents = User::where('role', 'student')
+            ->with('studentDetail')
             ->whereHas('studentDetail', function ($q) {
                 $q->whereNull('parent_id');
             })
+            ->orderBy('name')
             ->get();
 
         $academicYears = AcademicYear::pluck('name', 'id')->toArray();
+        $yearGroups = YearGroup::all();
 
-        return view('admin.parents.show', compact('parent', 'unassignedStudents', 'academicYears'));
+        return view('admin.parents.show', compact('parent', 'unassignedStudents', 'academicYears', 'yearGroups'));
     }
 
     public function edit(User $parent)
