@@ -100,8 +100,8 @@
                                                     <div class="col-12 col-sm-6">
                                                         <div class="form-group">
                                                             <div class="controls">
-                                                                <label>Date of Birth <small>(DOB - YYYY-MM-DD)</small></label>
-                                                                <input type="text" class="form-control birthdate-picker"
+                                                                <label>Date of Birth <small>(DOB - DD-MM-YYYY)</small></label>
+                                                                <input type="date" class="form-control birthdate-picker"
                                                                     id="date_of_birth" name="date_of_birth"
                                                                     value="{{ old('date_of_birth', optional($student->studentDetail)->date_of_birth) }}"
                                                                     required placeholder="Date of Birth (DOB)">
