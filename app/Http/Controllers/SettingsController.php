@@ -27,6 +27,8 @@ class SettingsController extends Controller
         'pref_assessments_email',
         'pref_sound_alerts',
         'pref_date_format',
+        'notification_email_enabled',
+        'notification_email',
         'site_name',
         'site_title',
         'support_email',
@@ -52,7 +54,14 @@ class SettingsController extends Controller
             ? $allSettings->toBase()->only($allowedGroups)
             : array_intersect_key((array) $allSettings, array_flip($allowedGroups));
 
-        return view('settings.index', compact('settings', 'user'));
+        $currentTheme = session('theme', request()->cookie('theme', 'light'));
+        if (! in_array($currentTheme, ['light', 'dark'], true)) {
+            $currentTheme = 'light';
+        }
+
+        $userPrefs = session("user_prefs.{$user->id}", []);
+
+        return view('settings.index', compact('settings', 'user', 'currentTheme', 'userPrefs'));
     }
 
     /**
@@ -68,11 +77,12 @@ class SettingsController extends Controller
             abort(403, 'You are not authorized to modify these settings.');
         }
 
-        // If theme is passed, persist to session
+        $themeCookie = null;
         if ($request->filled('theme')) {
             $theme = $request->input('theme');
             if (in_array($theme, ['light', 'dark'], true)) {
                 session(['theme' => $theme]);
+                $themeCookie = cookie('theme', $theme, 525600, '/', null, $request->isSecure(), false, false, 'lax');
             }
         }
 
@@ -81,7 +91,9 @@ class SettingsController extends Controller
             'pref_announcements_email' => ['nullable', 'in:0,1,true,false,on,off'],
             'pref_assessments_email' => ['nullable', 'in:0,1,true,false,on,off'],
             'pref_sound_alerts' => ['nullable', 'in:0,1,true,false,on,off'],
-            'pref_date_format' => ['nullable', 'string', 'max:32'],
+            'pref_date_format' => ['nullable', 'in:d/m/Y,m/d/Y,Y-m-d'],
+            'notification_email_enabled' => ['nullable', 'in:0,1,true,false,on,off'],
+            'notification_email' => ['nullable', 'email', 'max:255'],
             'site_name' => ['nullable', 'string', 'max:120'],
             'site_title' => ['nullable', 'string', 'max:120'],
             'support_email' => ['nullable', 'email', 'max:255'],
@@ -95,9 +107,17 @@ class SettingsController extends Controller
             if (! empty($data)) {
                 $service->update($data);
             }
+        } else {
+            $prefData = array_intersect_key($validated, array_flip(self::USER_PREF_KEYS));
+            if (! empty($prefData)) {
+                $existingPrefs = session("user_prefs.{$user->id}", []);
+                session(["user_prefs.{$user->id}" => array_merge($existingPrefs, $prefData)]);
+            }
         }
 
-        return back()->with('success', 'Settings updated successfully.');
+        $response = back()->with('success', 'Settings updated successfully.');
+
+        return $themeCookie ? $response->withCookie($themeCookie) : $response;
     }
 
     /**

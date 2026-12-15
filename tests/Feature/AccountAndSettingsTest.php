@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\AcademicYear;
+use App\Models\BackupSetting;
 use App\Models\Classes;
 use App\Models\ParentDetail;
 use App\Models\StudentDetail;
@@ -428,5 +429,59 @@ class AccountAndSettingsTest extends TestCase
         $response->assertSee('45 High Street');
         $response->assertDontSee('Academic Information');
         $response->assertDontSee('Parent / Guardian Information');
+    }
+
+    public function test_student_settings_preferences_persist_in_session_without_altering_global_settings()
+    {
+        $student = User::factory()->create(['role' => 'student']);
+
+        $response = $this->actingAs($student)->post(route('settings.update'), [
+            'theme' => 'dark',
+            'pref_announcements_email' => '0',
+            'pref_assessments_email' => '1',
+            'pref_sound_alerts' => '0',
+            'pref_date_format' => 'Y-m-d',
+        ]);
+
+        $response->assertSessionHas('success', 'Settings updated successfully.');
+        $response->assertSessionHas('theme', 'dark');
+        $this->assertNull(BackupSetting::get('pref_date_format'));
+
+        $page = $this->actingAs($student)->get(route('settings.index'));
+        $page->assertStatus(200);
+        $page->assertSee('1/3 Active');
+        $page->assertSee('Dark Mode');
+        $page->assertSee('<option value="Y-m-d" selected>', false);
+    }
+
+    public function test_admin_can_save_all_settings_including_backup_notification_fields()
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $page = $this->actingAs($admin)->get(route('settings.index'));
+        $page->assertStatus(200);
+        $page->assertDontSee('name="storage_default_path"', false);
+
+        $response = $this->actingAs($admin)->post(route('settings.update'), [
+            'theme' => 'light',
+            'pref_announcements_email' => '1',
+            'pref_assessments_email' => '1',
+            'pref_sound_alerts' => '1',
+            'pref_date_format' => 'd/m/Y',
+            'notification_email_enabled' => '1',
+            'notification_email' => 'alerts@aspire.com',
+        ]);
+
+        $response->assertSessionHas('success', 'Settings updated successfully.');
+        $this->assertSame('alerts@aspire.com', BackupSetting::get('notification_email'));
+    }
+
+    public function test_student_cannot_submit_admin_notification_email_key()
+    {
+        $student = User::factory()->create(['role' => 'student']);
+
+        $this->actingAs($student)->post(route('settings.update'), [
+            'notification_email' => 'unauthorized@test.com',
+        ])->assertStatus(403);
     }
 }
