@@ -21,7 +21,7 @@ class QuestionController extends Controller
         $query = Question::with(['subject', 'topic', 'subtopic']);
 
         if ($request->filled('search')) {
-            $query->where('title', 'like', '%' . $request->search . '%');
+            $query->where('title', 'like', '%' . \App\Support\SecurityHelper::escapeLike($request->search) . '%');
         }
 
         if ($request->filled('type')) {
@@ -96,14 +96,14 @@ class QuestionController extends Controller
 
             $question = Question::create([
                 'title'              => $validated['title'],
-                'description'        => $request->description,
+                'description'        => \App\Services\HtmlSanitizer::sanitizeRichText($request->description),
                 'type'               => $validated['type'],
                 'subject_id'         => $request->subject_id,
                 'topic_id'           => $request->topic_id,
                 'subtopic_id'        => $request->subtopic_id,
                 'difficulty'         => $request->difficulty,
                 'marks'              => $request->marks ?? 1,
-                'explanation'        => $request->explanation,
+                'explanation'        => \App\Services\HtmlSanitizer::sanitizeRichText($request->explanation),
                 'explanation_images' => !empty($explanationImagePaths) ? $explanationImagePaths : null,
                 'metadata'           => $metadata,
                 'image'              => $imagePath,
@@ -125,7 +125,8 @@ class QuestionController extends Controller
             return redirect()->route('admin.questions.index')->with('success', 'Question created successfully.');
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->withInput()->with('error', 'Failed to create question: ' . $e->getMessage());
+            \Illuminate\Support\Facades\Log::error('Failed to create question', ['error' => $e->getMessage()]);
+            return back()->withInput()->with('error', 'Failed to create question. Please verify your inputs and try again.');
         }
     }
 
@@ -168,52 +169,28 @@ class QuestionController extends Controller
 
         try {
             // Handle multiple question images
-            $imagePaths = $question->images ?? [];
+            $imagePaths = $this->removeValidatedImages(
+                $question->images ?? [],
+                $request->input('removed_images', [])
+            );
             if ($request->hasFile('images')) {
-                $removedImages = $request->input('removed_images', []);
-                foreach ($removedImages as $removedImg) {
-                    if (Storage::disk('public')->exists($removedImg)) {
-                        Storage::disk('public')->delete($removedImg);
-                    }
-                    $imagePaths = array_values(array_filter($imagePaths, fn($p) => $p !== $removedImg));
-                }
                 foreach ($request->file('images') as $img) {
                     if ($img && $img->isValid()) {
                         $imagePaths[] = $img->store('questions', 'public');
                     }
                 }
-            } else {
-                $removedImages = $request->input('removed_images', []);
-                foreach ($removedImages as $removedImg) {
-                    if (Storage::disk('public')->exists($removedImg)) {
-                        Storage::disk('public')->delete($removedImg);
-                    }
-                    $imagePaths = array_values(array_filter($imagePaths, fn($p) => $p !== $removedImg));
-                }
             }
 
             // Handle multiple explanation images (separate from rich text)
-            $explanationImagePaths = $question->explanation_images ?? [];
+            $explanationImagePaths = $this->removeValidatedImages(
+                $question->explanation_images ?? [],
+                $request->input('removed_explanation_images', [])
+            );
             if ($request->hasFile('explanation_images')) {
-                $removedExpImgs = $request->input('removed_explanation_images', []);
-                foreach ($removedExpImgs as $removedImg) {
-                    if (Storage::disk('public')->exists($removedImg)) {
-                        Storage::disk('public')->delete($removedImg);
-                    }
-                    $explanationImagePaths = array_values(array_filter($explanationImagePaths, fn($p) => $p !== $removedImg));
-                }
                 foreach ($request->file('explanation_images') as $img) {
                     if ($img && $img->isValid()) {
                         $explanationImagePaths[] = $img->store('questions/explanation', 'public');
                     }
-                }
-            } else {
-                $removedExpImgs = $request->input('removed_explanation_images', []);
-                foreach ($removedExpImgs as $removedImg) {
-                    if (Storage::disk('public')->exists($removedImg)) {
-                        Storage::disk('public')->delete($removedImg);
-                    }
-                    $explanationImagePaths = array_values(array_filter($explanationImagePaths, fn($p) => $p !== $removedImg));
                 }
             }
 
@@ -237,14 +214,14 @@ class QuestionController extends Controller
 
             $question->update([
                 'title'              => $validated['title'],
-                'description'        => $request->description,
+                'description'        => \App\Services\HtmlSanitizer::sanitizeRichText($request->description),
                 'type'               => $validated['type'],
                 'subject_id'         => $request->subject_id,
                 'topic_id'           => $request->topic_id,
                 'subtopic_id'        => $request->subtopic_id,
                 'difficulty'         => $request->difficulty,
                 'marks'              => $request->marks ?? 1,
-                'explanation'        => $request->explanation,
+                'explanation'        => \App\Services\HtmlSanitizer::sanitizeRichText($request->explanation),
                 'explanation_images' => !empty($explanationImagePaths) ? array_values($explanationImagePaths) : null,
                 'metadata'           => $metadata,
                 'image'              => $imagePath,
@@ -279,7 +256,8 @@ class QuestionController extends Controller
             return redirect()->route('admin.questions.index')->with('success', 'Question updated successfully.');
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->withInput()->with('error', 'Failed to update question: ' . $e->getMessage());
+            \Illuminate\Support\Facades\Log::error('Failed to update question', ['error' => $e->getMessage()]);
+            return back()->withInput()->with('error', 'Failed to update question. Please verify your inputs and try again.');
         }
     }
 
@@ -330,13 +308,14 @@ class QuestionController extends Controller
             return redirect()->route('admin.questions.index')->with('success', 'Question deleted successfully.');
         } catch (\Exception $e) {
             DB::rollBack();
+            \Illuminate\Support\Facades\Log::error('Failed to delete question', ['error' => $e->getMessage()]);
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Error deleting question: ' . $e->getMessage()
+                    'message' => 'An error occurred while deleting the question.'
                 ], 500);
             }
-            return redirect()->route('admin.questions.index')->with('error', 'Error deleting question: ' . $e->getMessage());
+            return redirect()->route('admin.questions.index')->with('error', 'An error occurred while deleting the question.');
         }
     }
 
@@ -425,6 +404,42 @@ class QuestionController extends Controller
         }
 
         return $rules;
+    }
+
+    /**
+     * Only delete image paths that currently belong to this question and pass storage path safety checks.
+     *
+     * @param  array<int, string>  $currentPaths
+     * @param  mixed  $requestedRemovals
+     * @return array<int, string>
+     */
+    private function removeValidatedImages(array $currentPaths, mixed $requestedRemovals): array
+    {
+        if (! is_array($requestedRemovals) || empty($requestedRemovals)) {
+            return array_values($currentPaths);
+        }
+
+        $safeRemovals = [];
+        foreach ($requestedRemovals as $removedImg) {
+            if (! is_string($removedImg)) {
+                continue;
+            }
+            if (! in_array($removedImg, $currentPaths, true)) {
+                continue;
+            }
+            if (! \App\Support\SecurityHelper::isSafeStoragePath($removedImg, ['questions/'])) {
+                continue;
+            }
+            if (Storage::disk('public')->exists($removedImg)) {
+                Storage::disk('public')->delete($removedImg);
+            }
+            $safeRemovals[] = $removedImg;
+        }
+
+        return array_values(array_filter(
+            $currentPaths,
+            fn ($p) => ! in_array($p, $safeRemovals, true)
+        ));
     }
 
     /**
@@ -729,9 +744,10 @@ class QuestionController extends Controller
                     'headers' => ['docx'],
                 ]);
             } catch (\Exception $e) {
+                \Illuminate\Support\Facades\Log::error('DOCX question import parse failed', ['error' => $e->getMessage()]);
                 return response()->json([
                     'success' => false,
-                    'message' => 'Failed to parse the DOCX file: ' . $e->getMessage(),
+                    'message' => 'Failed to parse the DOCX file. Ensure the archive structure is valid.',
                 ], 422);
             }
         }
@@ -800,9 +816,9 @@ class QuestionController extends Controller
     public function processImportChunk(Request $request)
     {
         $request->validate([
-            'import_token' => 'required|string',
+            'import_token' => ['required', 'string', 'regex:/^[A-Za-z0-9]{16,64}$/'],
             'offset' => 'required|integer|min:0',
-            'limit' => 'required|integer|min:1',
+            'limit' => 'required|integer|min:1|max:500',
         ]);
 
         $token = $request->input('import_token');
@@ -875,14 +891,14 @@ class QuestionController extends Controller
 
                     $question = Question::create([
                         'title'              => $title,
-                        'description'        => $q['description'] ?? $title,
+                        'description'        => \App\Services\HtmlSanitizer::sanitizeRichText($q['description'] ?? $title),
                         'type'               => $type,
                         'subject_id'         => $globalSubjectId,
                         'topic_id'           => $globalTopicId,
                         'subtopic_id'        => $globalSubtopicId,
                         'difficulty'         => $q['difficulty'] ?? 'easy',
                         'marks'              => $q['marks'] ?? 1,
-                        'explanation'        => $q['explanation'] ?? null,
+                        'explanation'        => isset($q['explanation']) ? \App\Services\HtmlSanitizer::sanitizeRichText($q['explanation']) : null,
                         'explanation_images' => !empty($q['explanation_images']) ? $q['explanation_images'] : null,
                         'images'             => $multipleImages,
                         'image'              => $singleImage,
@@ -1209,14 +1225,14 @@ class QuestionController extends Controller
                     // Create Question
                     $question = Question::create([
                         'title' => $title,
-                        'description' => $description,
+                        'description' => \App\Services\HtmlSanitizer::sanitizeRichText($description),
                         'type' => $type,
                         'subject_id' => $subjectId,
                         'topic_id' => $topicId,
                         'subtopic_id' => $subtopicId,
                         'difficulty' => $difficulty,
                         'marks' => $marks,
-                        'explanation' => $getValue('explanation'),
+                        'explanation' => \App\Services\HtmlSanitizer::sanitizeRichText($getValue('explanation')),
                         'metadata' => !empty($metadata) ? $metadata : null,
                         'is_active' => true,
                     ]);

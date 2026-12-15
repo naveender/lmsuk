@@ -17,7 +17,7 @@ class CourseController extends Controller
         $query = Course::query();
 
         if ($request->filled('name')) {
-            $query->where('name', 'like', '%' . $request->name . '%');
+            $query->where('name', 'like', '%' . \App\Support\SecurityHelper::escapeLike($request->name) . '%');
         }
 
         if ($request->filled('is_active')) {
@@ -155,7 +155,11 @@ class CourseController extends Controller
         $request->validate([
             'paper_id' => 'required|exists:papers,id',
             'week_mode' => 'required|in:existing,new',
-            'week_id' => 'required_if:week_mode,existing|nullable|exists:weeks,id',
+            'week_id' => [
+                'required_if:week_mode,existing',
+                'nullable',
+                \Illuminate\Validation\Rule::exists('weeks', 'id')->where(fn ($q) => $q->where('course_id', $course->id)),
+            ],
             'new_week_name' => 'required_if:week_mode,new|nullable|string|max:255',
             'new_week_due_date' => 'nullable|date',
         ]);
@@ -241,7 +245,11 @@ class CourseController extends Controller
         $request->validate([
             'media_file_id' => 'required|exists:media_files,id',
             'week_mode' => 'required|in:existing,new',
-            'week_id' => 'required_if:week_mode,existing|nullable|exists:weeks,id',
+            'week_id' => [
+                'required_if:week_mode,existing',
+                'nullable',
+                \Illuminate\Validation\Rule::exists('weeks', 'id')->where(fn ($q) => $q->where('course_id', $course->id)),
+            ],
             'new_week_name' => 'required_if:week_mode,new|nullable|string|max:255',
             'new_week_due_date' => 'nullable|date',
         ]);

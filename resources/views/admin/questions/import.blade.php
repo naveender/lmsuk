@@ -715,8 +715,8 @@
                             const rowEl = document.createElement('div');
                             rowEl.className = 'log-row';
                             rowEl.innerHTML = `
-                                <span class="log-badge log-error">Row ${err.row}</span>
-                                <span class="text-dark font-weight-bold">${err.message}</span>
+                                <span class="log-badge log-error">Row ${escapeHtml(err.row)}</span>
+                                <span class="text-dark font-weight-bold">${escapeHtml(err.message)}</span>
                             `;
                             logContainer.appendChild(rowEl);
                         });
@@ -725,8 +725,8 @@
                             const rowEl = document.createElement('div');
                             rowEl.className = 'log-row';
                             rowEl.innerHTML = `
-                                <span class="log-badge log-warning">Row ${warn.row}</span>
-                                <span>${warn.message}</span>
+                                <span class="log-badge log-warning">Row ${escapeHtml(warn.row)}</span>
+                                <span>${escapeHtml(warn.message)}</span>
                             `;
                             logContainer.appendChild(rowEl);
                         });

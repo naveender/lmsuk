@@ -135,21 +135,27 @@ class MediaFile extends Model
     {
         if ($this->type === 'youtube') {
             $id = $this->extractYoutubeId($this->path);
-            return $id ? "https://www.youtube.com/embed/" . $id : $this->path;
+            return $id && preg_match('/^[A-Za-z0-9_-]{6,32}$/', $id)
+                ? 'https://www.youtube.com/embed/' . rawurlencode($id)
+                : '';
         }
 
         if ($this->type === 'vimeo') {
             $id = $this->extractVimeoId($this->path);
-            return $id ? "https://player.vimeo.com/video/" . $id : $this->path;
+            return $id && preg_match('/^[0-9]+$/', $id)
+                ? 'https://player.vimeo.com/video/' . rawurlencode($id)
+                : '';
         }
 
         if ($this->type === 'google_drive') {
             $id = $this->extractGoogleDriveId($this->path);
-            return $id ? "https://drive.google.com/file/d/{$id}/preview" : $this->path;
+            return $id && preg_match('/^[A-Za-z0-9_-]{6,128}$/', $id)
+                ? 'https://drive.google.com/file/d/' . rawurlencode($id) . '/preview'
+                : '';
         }
 
         if ($this->type === 'iframe') {
-            return $this->path; // returns iframe code directly
+            return \App\Services\HtmlSanitizer::sanitizeIframeEmbed($this->path);
         }
 
         return $this->url;

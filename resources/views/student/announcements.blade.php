@@ -1049,7 +1049,7 @@
                 var viewUrl = btn.data('view-url') || '';
 
                 $('#detail-title').text(title);
-                $('#detail-date-text').html('<i class="feather icon-calendar mr-25"></i> ' + date);
+                $('#detail-date-text').html('<i class="feather icon-calendar mr-25"></i> ' + escapeHtml(date));
 
                 var catBadge = $('#detail-category-badge');
                 catBadge.removeClass('cat-badge-important cat-badge-upcoming cat-badge-general cat-badge-academic cat-badge-centre_update');

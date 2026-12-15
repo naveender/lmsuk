@@ -12,14 +12,20 @@ use App\Models\User;
 use App\Models\YearGroup;
 use App\Models\AcademicYear;
 use App\Models\Course;
+use App\Services\PaperPreviewBuilder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
 
 class PaperForm extends Component
 {
     // Mode
+    #[Locked]
     public $paperId;
+    #[Locked]
     public $isEdit = false;
+    public bool $showPreviewModal = false;
 
     // Paper Fields
     public $type = 'test';
@@ -54,7 +60,9 @@ class PaperForm extends Component
     public $week = 1;
     public $create_new_course = false;
     public $new_course_name = '';
+    #[Locked]
     public $original_course_id = '';
+    #[Locked]
     public $original_week_id = '';
     public $week_mode = 'existing'; // 'existing' or 'new'
     public $selected_week_id = '';
@@ -107,6 +115,8 @@ class PaperForm extends Component
 
     public function mount($paper = null)
     {
+        abort_unless(auth()->user()?->role === 'admin', 403);
+
         if ($paper) {
             $this->isEdit = true;
             $this->paperId = $paper->id;
@@ -464,9 +474,26 @@ class PaperForm extends Component
         }
     }
 
+    public function openPreview(): void
+    {
+        abort_unless(auth()->user()?->role === 'admin', 403);
+
+        $this->showPreviewModal = true;
+    }
+
+    public function closePreview(): void
+    {
+        abort_unless(auth()->user()?->role === 'admin', 403);
+
+        $this->showPreviewModal = false;
+    }
+
     public function save()
     {
+        abort_unless(auth()->user()?->role === 'admin', 403);
+
         $this->validate();
+        $this->instruction = \App\Services\HtmlSanitizer::sanitizeRichText($this->instruction);
 
         if ($this->create_new_course) {
             $this->validate([
@@ -477,7 +504,10 @@ class PaperForm extends Component
         if ($this->create_new_course || $this->course_id) {
             if ($this->week_mode === 'existing') {
                 $this->validate([
-                    'selected_week_id' => 'required|exists:weeks,id',
+                    'selected_week_id' => [
+                        'required',
+                        Rule::exists('weeks', 'id')->where(fn ($q) => $q->where('course_id', $this->course_id)),
+                    ],
                 ]);
             } else {
                 $this->validate([
@@ -645,9 +675,10 @@ class PaperForm extends Component
         }
         // Optimize: Only query wildcard text if search term is at least 3 characters
         if ($this->search && strlen($this->search) >= 3) {
-            $qQuery->where(function($q) {
-                $q->where('title', 'like', '%' . $this->search . '%')
-                  ->orWhere('description', 'like', '%' . $this->search . '%');
+            $escapedSearch = \App\Support\SecurityHelper::escapeLike($this->search);
+            $qQuery->where(function($q) use ($escapedSearch) {
+                $q->where('title', 'like', '%' . $escapedSearch . '%')
+                  ->orWhere('description', 'like', '%' . $escapedSearch . '%');
             });
         }
 
@@ -657,7 +688,13 @@ class PaperForm extends Component
         // Get actual question details for selected questions in their exact sorted order
         $selectedQuestions = collect();
         if (!empty($this->selectedQuestionIds)) {
-            $fetchedQuestions = Question::whereIn('id', $this->selectedQuestionIds)->get()->keyBy('id');
+            $relations = $this->showPreviewModal
+                ? ['options', 'subject', 'topic', 'subtopic']
+                : ['subject'];
+            $fetchedQuestions = Question::with($relations)
+                ->whereIn('id', $this->selectedQuestionIds)
+                ->get()
+                ->keyBy('id');
             foreach ($this->selectedQuestionIds as $qId) {
                 if (isset($fetchedQuestions[$qId])) {
                     $selectedQuestions->push($fetchedQuestions[$qId]);
@@ -665,17 +702,69 @@ class PaperForm extends Component
             }
         }
 
+        $subjects = Subject::where('is_active', true)->orderBy('title')->get();
+        $classes = Classes::where('is_active', true)->orderBy('name')->get();
+        $yearGroups = YearGroup::where('is_active', true)->orderBy('title')->get();
+        $academicYears = AcademicYear::where('is_active', true)->orderBy('name', 'desc')->get();
+        $tutors = User::whereIn('role', ['admin', 'tutor'])->orderBy('name')->get();
+        $coursesList = Course::where('is_active', true)->orderBy('name')->get();
+
+        $previewData = $this->showPreviewModal
+            ? PaperPreviewBuilder::fromFormState([
+                'paper_id' => $this->paperId,
+                'is_edit' => $this->isEdit,
+                'type' => $this->type,
+                'title' => $this->title,
+                'instruction' => $this->instruction,
+                'subject_id' => $this->subject_id,
+                'topic_id' => $this->topic_id,
+                'subtopic_id' => $this->subtopic_id,
+                'class_id' => $this->class_id,
+                'year_group_id' => $this->year_group_id,
+                'academic_year' => $this->academic_year,
+                'user_id' => $this->user_id,
+                'difficulty' => $this->difficulty,
+                'total_time' => $this->total_time,
+                'default_marks' => $this->default_marks,
+                'question_pooling' => $this->question_pooling,
+                'course_id' => $this->course_id,
+                'create_new_course' => $this->create_new_course,
+                'new_course_name' => $this->new_course_name,
+                'week_mode' => $this->week_mode,
+                'selected_week_id' => $this->selected_week_id,
+                'new_week_name' => $this->new_week_name,
+                'new_week_due_date' => $this->new_week_due_date,
+                'allow_attempt_without_signup' => $this->allow_attempt_without_signup,
+                'allow_reattempt_question' => $this->allow_reattempt_question,
+                'display_result_question_by_question' => $this->display_result_question_by_question,
+                'allow_instant_feedback' => $this->allow_instant_feedback,
+                'hide_result' => $this->hide_result,
+                'shuffle_questions' => $this->shuffle_questions,
+            ], $selectedQuestions, [
+                'subjects' => $subjects,
+                'classes' => $classes,
+                'yearGroups' => $yearGroups,
+                'tutors' => $tutors,
+                'coursesList' => $coursesList,
+                'topics' => $this->topics,
+                'subtopics' => $this->subtopics,
+                'courseWeeks' => $this->courseWeeks,
+            ])
+            : ['paperPreview' => null, 'previewQuestions' => []];
+
         return view('livewire.admin.paper-form', [
             'availableQuestions' => $availableQuestions,
             'selectedQuestions' => $selectedQuestions,
-            'subjects' => Subject::where('is_active', true)->orderBy('title')->get(),
-            'classes' => Classes::where('is_active', true)->orderBy('name')->get(),
-            'yearGroups' => YearGroup::where('is_active', true)->orderBy('title')->get(),
-            'academicYears' => AcademicYear::where('is_active', true)->orderBy('name', 'desc')->get(),
-            'tutors' => User::whereIn('role', ['admin', 'tutor'])->orderBy('name')->get(),
+            'subjects' => $subjects,
+            'classes' => $classes,
+            'yearGroups' => $yearGroups,
+            'academicYears' => $academicYears,
+            'tutors' => $tutors,
             'difficulties' => Paper::DIFFICULTIES,
             'questionTypes' => Question::TYPES,
-            'coursesList' => Course::where('is_active', true)->orderBy('name')->get(),
+            'coursesList' => $coursesList,
+            'paperPreview' => $previewData['paperPreview'],
+            'previewQuestions' => $previewData['previewQuestions'],
         ]);
     }
 }

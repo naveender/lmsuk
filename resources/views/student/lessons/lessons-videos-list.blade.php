@@ -508,7 +508,7 @@
                     document.getElementById('activeVideoDescription').textContent = desc;
 
                     const durEl = document.getElementById('activeVideoDuration');
-                    durEl.innerHTML = duration ? `<i class="feather icon-play-circle mr-25"></i>Runtime: ${duration}` : '<i class="feather icon-video mr-25"></i>General Lesson Video';
+                    durEl.innerHTML = duration ? `<i class="feather icon-play-circle mr-25"></i>Runtime: ${escapeHtml(duration)}` : '<i class="feather icon-video mr-25"></i>General Lesson Video';
 
                     // Query and fetch state of the swapped video
                     const isCompleted = this.getAttribute('data-completed') === '1';
@@ -523,12 +523,13 @@
 
                     if (container) {
                         let playerHtml = '';
+                        const safeSrc = /^(https?:\/\/|\/)/i.test(String(embedUrl || '').trim()) ? escapeHtml(embedUrl) : '';
                         if (type === 'iframe') {
-                            playerHtml = embedUrl;
+                            playerHtml = embedUrl || '';
                         } else if (type === 'video_file' || type === 'video_url' || type === 's3' || type === 'wasabi') {
-                            playerHtml = `<video id="trackedHtml5Player" controls class="embed-responsive-item" src="${embedUrl}" autoplay style="width:100%; height:100%; border:none;"></video>`;
+                            playerHtml = safeSrc ? `<video id="trackedHtml5Player" controls class="embed-responsive-item" src="${safeSrc}" autoplay style="width:100%; height:100%; border:none;"></video>` : '<div class="alert alert-danger m-2">Invalid video source.</div>';
                         } else {
-                            playerHtml = `<iframe class="embed-responsive-item" width="100%" height="100%" src="${embedUrl}" frameborder="0" allowfullscreen allow="autoplay" style="border:none;"></iframe>`;
+                            playerHtml = safeSrc ? `<iframe class="embed-responsive-item" width="100%" height="100%" src="${safeSrc}" frameborder="0" allowfullscreen allow="autoplay" style="border:none;"></iframe>` : '<div class="alert alert-danger m-2">Invalid embed source.</div>';
                         }
                         container.innerHTML = playerHtml;
                     }

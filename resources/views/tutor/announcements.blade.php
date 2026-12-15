@@ -717,7 +717,7 @@
 
                 // Populate modal
                 $('#detail-title').text(title);
-                $('#detail-date-text').html('<i class="feather icon-calendar"></i> ' + date);
+                $('#detail-date-text').html('<i class="feather icon-calendar"></i> ' + escapeHtml(date));
 
                 // Priority badges
                 const pBadge = $('#detail-priority-badge');

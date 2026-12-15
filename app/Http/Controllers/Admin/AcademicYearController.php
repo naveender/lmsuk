@@ -14,7 +14,7 @@ class AcademicYearController extends Controller
         $query = AcademicYear::query();
 
         if ($request->filled('name')) {
-            $query->where('name', 'like', '%' . $request->name . '%');
+            $query->where('name', 'like', '%' . \App\Support\SecurityHelper::escapeLike($request->name) . '%');
         }
 
         if ($request->filled('is_active')) {

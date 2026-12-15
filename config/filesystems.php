@@ -69,7 +69,7 @@ return [
             'endpoint' => env('WASABI_ENDPOINT', 'https://s3.wasabisys.com'),
             'use_path_style_endpoint' => true,
             'http' => [
-                'verify' => false,  // disable SSL verification (for local dev only)
+                'verify' => env('WASABI_SSL_VERIFY', true),
             ],
         ],
 

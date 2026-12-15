@@ -31,14 +31,14 @@ use SebastianBergmann\CodeCoverage\Report\Html\Dashboard;
 Route::get('/', function () {
     return view('auth.login');
 });
-Route::post('/register/check-username', [App\Http\Controllers\Auth\RegisterUsernameController::class, 'check'])->name('register.check-username');
+Route::post('/register/check-username', [App\Http\Controllers\Auth\RegisterUsernameController::class, 'check'])
+    ->middleware('throttle:username-check')
+    ->name('register.check-username');
 // Route::get('/register', function () {
 //     return view('auth.register');
 // });
 
 Route::middleware(['auth'])->group(function () {
-    Route::get('/dashboard', [HomeController::class, 'index'])->name('dashboard');
-    Route::get('/logs', [LogsController::class, 'index'])->name('logs');
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::post('/settings', [SettingsController::class, 'update'])->name('settings.update');
 
@@ -46,7 +46,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/account', [AccountController::class, 'index'])->name('account.index');
     Route::get('/edit-profile', [AccountController::class, 'index'])->name('edit-profile');
     Route::put('/account/profile', [AccountController::class, 'updateProfile'])->name('account.updateProfile');
-    Route::put('/account/password', [AccountController::class, 'updatePassword'])->name('account.updatePassword');
+    Route::put('/account/password', [AccountController::class, 'updatePassword'])
+        ->middleware('throttle:password-update')
+        ->name('account.updatePassword');
 });
 
 // Dashboard redirect after login
@@ -68,6 +70,7 @@ Route::get('/dashboard', function () {
 
 // Admin
 Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
+    Route::get('/logs', [LogsController::class, 'index'])->name('logs');
     Route::get('/admin/dashboard', [AdminHomeController::class, 'index'])->name('admin.dashboard');
     Route::get('/admin/topics', [TopicController::class, 'index'])->name('topics');
     Route::get('/admin/topics/{topic}/tree', [TopicController::class, 'tree'])->name('topics.tree');
@@ -211,6 +214,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
         'update'  => 'admin.papers.update',
         'destroy' => 'admin.papers.destroy',
     ]);
+    Route::get('admin/papers/{paper}/preview', [AdminPaperController::class, 'preview'])->name('admin.papers.preview');
     Route::get('admin/papers/{paper}/assignments', [AdminPaperController::class, 'getAssignments'])->name('admin.papers.assignments');
     Route::post('admin/papers/{paper}/assign', [AdminPaperController::class, 'assign'])->name('admin.papers.assign');
 
@@ -314,4 +318,4 @@ Route::middleware(['auth', 'verified', 'role:tutor'])->group(function () {
     Route::post('/tutor/announcements/{announcement}/view', [\App\Http\Controllers\Tutor\AnnouncementsController::class, 'view'])->name('tutor.announcements.view');
 });
 
-Route::match(['get', 'post'], '/change-theme', [HomeController::class, 'toggleTheme'])->name('change.theme');
+Route::post('/change-theme', [HomeController::class, 'toggleTheme'])->name('change.theme');

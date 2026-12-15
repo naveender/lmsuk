@@ -784,10 +784,12 @@
                         submitBtn.disabled = false;
 
                         // Show success alert
+                        const safeMsg = String(response.data.message || response.data.status || '')
+                            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
                         alertContainer.innerHTML = `
                                                                                                                                                         <div class="alert alert-success d-flex align-items-center mb-2" role="alert" style="font-size: 0.9rem;">
                                                                                                                                                             <i class="feather icon-check-circle mr-50"></i>
-                                                                                                                                                            <span>${response.data.message || response.data.status}</span>
+                                                                                                                                                            <span>${safeMsg}</span>
                                                                                                                                                         </div>
                                                                                                                                                     `;
 
@@ -808,10 +810,12 @@
                         }
 
                         // Show error alert
+                        const safeErr = String(message || '')
+                            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
                         alertContainer.innerHTML = `
                                                                                                                                                         <div class="alert alert-danger d-flex align-items-center mb-2" role="alert" style="font-size: 0.9rem;">
                                                                                                                                                             <i class="feather icon-alert-circle mr-50"></i>
-                                                                                                                                                            <span>${message}</span>
+                                                                                                                                                            <span>${safeErr}</span>
                                                                                                                                                         </div>
                                                                                                                                                     `;
                     });

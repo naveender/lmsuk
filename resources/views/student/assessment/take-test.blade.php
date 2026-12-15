@@ -357,7 +357,7 @@
                                     @if($hasSeparatePassage)
                                         <!-- Image 1 Style: Passage Box + Question Stem Below -->
                                         <div class="question-stem-box passage-box">
-                                            <div class="passage-content">{!! $description !!}</div>
+                                            <div class="passage-content">{!! \App\Services\HtmlSanitizer::sanitizeRichText($description) !!}</div>
                                         </div>
                                         <div class="question-prompt-heading">
                                             {!! nl2br(e($question->title)) !!}
@@ -365,21 +365,21 @@
                                     @elseif($hasTitleAndSubDesc)
                                         <div class="question-stem-box">
                                             <div class="question-stem-title">{!! nl2br(e($question->title)) !!}</div>
-                                            <div class="question-stem-subdesc mt-2">{!! $description !!}</div>
+                                            <div class="question-stem-subdesc mt-2">{!! \App\Services\HtmlSanitizer::sanitizeRichText($description) !!}</div>
                                         </div>
                                     @elseif($hasInlineBlanks)
                                         <div class="question-stem-box">
                                             @if($cleanTitle !== '' && $cleanTitle !== $cleanDesc)
                                                 <div class="question-stem-title mb-2">{!! nl2br(e($question->title)) !!}</div>
                                             @endif
-                                            <div class="question-inline-blanks">{!! $description !!}</div>
+                                            <div class="question-inline-blanks">{!! \App\Services\HtmlSanitizer::sanitizeRichText($description) !!}</div>
                                         </div>
                                     @else
                                         <!-- Image 2 Style: Question inside Tinted Box -->
                                         <div class="question-stem-box">
                                             <div class="question-stem-title">
                                                 @if($cleanDesc !== '')
-                                                    {!! $description !!}
+                                                    {!! \App\Services\HtmlSanitizer::sanitizeRichText($description) !!}
                                                 @else
                                                     {!! nl2br(e($question->title)) !!}
                                                 @endif
@@ -725,7 +725,7 @@
                                         </div>
                                         <div class="feedback-explanation {{ $explanationText || ($question->explanation_images && count($question->explanation_images) > 0) ? '' : 'd-none' }}" id="feedback-explanation-container-{{ $question->id }}">
                                             <strong>Explanation:</strong>
-                                            <div class="explanation-content mt-1">{!! $explanationText !!}</div>
+                                            <div class="explanation-content mt-1">{!! \App\Services\HtmlSanitizer::sanitizeRichText($explanationText) !!}</div>
                                             @if($question->explanation_images && count($question->explanation_images) > 0)
                                                 <div class="explanation-images-wrapper mt-2 d-flex flex-wrap align-items-center" style="gap: 8px;">
                                                     @foreach($question->explanation_images as $expImg)
@@ -886,7 +886,7 @@
                         </button>
                     </div>
                     <div class="modal-body text-dark p-4" style="line-height: 1.65; font-size: 0.95rem;">
-                        {!! $attempt->paper->instruction !!}
+                        {!! \App\Services\HtmlSanitizer::sanitizeRichText($attempt->paper->instruction) !!}
                     </div>
                     <div class="modal-footer bg-light">
                         <button type="button" class="btn btn-primary" data-dismiss="modal" style="border-radius: 8px;">Close</button>

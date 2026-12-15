@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\ParentDetail;
 use App\Models\StudentDetail;
 use App\Models\AcademicYear;
+use App\Models\YearGroup;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
 
@@ -25,7 +26,7 @@ class ParentController extends Controller
         );
 
         if ($request->filled('search')) {
-            $search = $request->search;
+            $search = \App\Support\SecurityHelper::escapeLike($request->search);
             $query->where(function($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                   ->orWhere('email', 'like', "%{$search}%")
@@ -65,14 +66,15 @@ class ParentController extends Controller
         ]);
 
         DB::transaction(function () use ($request) {
-            $user = User::create([
+            $user = new User([
                 'name' => $request->name,
-                'username' => $request->username,
-                'email' => $request->email,
+                'username' => strtolower($request->username),
+                'email' => strtolower($request->email),
                 'password' => Hash::make($request->password),
-                'role' => 'parent',
-                'is_active' => $request->has('is_active') ? $request->boolean('is_active') : true,
             ]);
+            $user->role = 'parent';
+            $user->is_active = $request->has('is_active') ? $request->boolean('is_active') : true;
+            $user->save();
 
             $user->parentDetail()->create([
                 'phone' => $request->phone,
@@ -95,18 +97,25 @@ class ParentController extends Controller
             abort(404);
         }
 
-        $parent->load(['parentDetail', 'children.user']);
+        $parent->load([
+            'parentDetail',
+            'children.user.classes',
+            'children.academicYear',
+        ]);
 
         // Get students that are not yet assigned to any parent (for linking)
         $unassignedStudents = User::where('role', 'student')
+            ->with('studentDetail')
             ->whereHas('studentDetail', function ($q) {
                 $q->whereNull('parent_id');
             })
+            ->orderBy('name')
             ->get();
 
         $academicYears = AcademicYear::pluck('name', 'id')->toArray();
+        $yearGroups = YearGroup::all();
 
-        return view('admin.parents.show', compact('parent', 'unassignedStudents', 'academicYears'));
+        return view('admin.parents.show', compact('parent', 'unassignedStudents', 'academicYears', 'yearGroups'));
     }
 
     public function edit(User $parent)
@@ -135,21 +144,23 @@ class ParentController extends Controller
             'alternate_phone' => 'nullable|string|max:255',
             'emergency_contact' => 'nullable|string|max:255',
             'address' => 'nullable|string',
+            'password' => 'nullable|string|min:8',
             'is_active' => 'nullable|boolean',
         ]);
 
         DB::transaction(function () use ($request, $parent) {
-            $parent->update([
+            $parent->fill([
                 'name' => $request->name,
-                'username' => $request->username,
-                'email' => $request->email,
-                'is_active' => $request->has('is_active') ? $request->boolean('is_active') : $parent->isActive(),
+                'username' => strtolower($request->username),
+                'email' => strtolower($request->email),
             ]);
+            $parent->is_active = $request->has('is_active') ? $request->boolean('is_active') : $parent->isActive();
+            $parent->save();
 
             if ($request->filled('password')) {
-                $parent->update([
+                $parent->forceFill([
                     'password' => Hash::make($request->password),
-                ]);
+                ])->save();
             }
 
             if ($parent->parentDetail) {

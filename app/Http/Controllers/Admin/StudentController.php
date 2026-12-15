@@ -29,11 +29,12 @@ class StudentController extends Controller
 
         if ($request->filled('search')) {
             $search = trim($request->search);
+            $escapedSearch = \App\Support\SecurityHelper::escapeLike($search);
             $cleanId = preg_replace('/[^0-9]/', '', $search);
-            $query->where(function($q) use ($search, $cleanId) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%")
-                  ->orWhere('username', 'like', "%{$search}%");
+            $query->where(function($q) use ($escapedSearch, $cleanId) {
+                $q->where('name', 'like', "%{$escapedSearch}%")
+                  ->orWhere('email', 'like', "%{$escapedSearch}%")
+                  ->orWhere('username', 'like', "%{$escapedSearch}%");
                 if (!empty($cleanId)) {
                     $q->orWhere('id', (int)$cleanId);
                 }
@@ -114,7 +115,10 @@ class StudentController extends Controller
 
         // Conditional parent validation based on selected mode
         if ($request->parent_mode === 'existing') {
-            $rules['parent_id'] = 'required|exists:users,id';
+            $rules['parent_id'] = [
+                'required',
+                Rule::exists('users', 'id')->where(fn ($q) => $q->where('role', 'parent')->whereNull('deleted_at')),
+            ];
         } else {
             // Inline new parent fields
             $rules['parent_name'] = 'required|string|max:255';
@@ -132,14 +136,15 @@ class StudentController extends Controller
         DB::transaction(function () use ($request) {
             // Determine parent_id: either existing or create new parent inline
             if ($request->parent_mode === 'new') {
-                $parentUser = User::create([
+                $parentUser = new User([
                     'name' => $request->parent_name,
-                    'username' => $request->parent_username,
-                    'email' => $request->parent_email,
+                    'username' => strtolower($request->parent_username),
+                    'email' => strtolower($request->parent_email),
                     'password' => Hash::make($request->parent_password),
-                    'role' => 'parent',
-                    'is_active' => true,
                 ]);
+                $parentUser->role = 'parent';
+                $parentUser->is_active = true;
+                $parentUser->save();
 
                 $parentUser->parentDetail()->create([
                     'phone' => $request->parent_phone,
@@ -154,14 +159,15 @@ class StudentController extends Controller
             }
 
             // Create the student user
-            $user = User::create([
+            $user = new User([
                 'name' => $request->name,
-                'username' => $request->username,
-                'email' => $request->email,
+                'username' => strtolower($request->username),
+                'email' => strtolower($request->email),
                 'password' => Hash::make($request->password),
-                'role' => 'student',
-                'is_active' => $request->has('is_active') ? $request->boolean('is_active') : true,
             ]);
+            $user->role = 'student';
+            $user->is_active = $request->has('is_active') ? $request->boolean('is_active') : true;
+            $user->save();
 
             $user->studentDetail()->create([
                 'parent_id' => $parentId,
@@ -227,7 +233,11 @@ class StudentController extends Controller
             'name' => 'required|string|max:255',
             'username' => 'required|string|max:255|unique:users,username,'.$student->id,
             'email' => 'required|string|email|max:255|unique:users,email,'.$student->id,
-            'parent_id' => 'required|exists:users,id',
+            'password' => 'nullable|string|min:8',
+            'parent_id' => [
+                'required',
+                Rule::exists('users', 'id')->where(fn ($q) => $q->where('role', 'parent')->whereNull('deleted_at')),
+            ],
             'date_of_birth' => 'required|date',
             'group_year' => 'required|string|max:255',
             'academic_year' => 'required|string|max:255',
@@ -239,17 +249,18 @@ class StudentController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $student) {
-            $student->update([
+            $student->fill([
                 'name' => $request->name,
-                'username' => $request->username,
-                'email' => $request->email,
-                'is_active' => $request->has('is_active') ? $request->boolean('is_active') : $student->isActive(),
+                'username' => strtolower($request->username),
+                'email' => strtolower($request->email),
             ]);
+            $student->is_active = $request->has('is_active') ? $request->boolean('is_active') : $student->isActive();
+            $student->save();
 
             if ($request->filled('password')) {
-                $student->update([
+                $student->forceFill([
                     'password' => Hash::make($request->password),
-                ]);
+                ])->save();
             }
 
             if ($student->studentDetail) {

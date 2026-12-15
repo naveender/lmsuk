@@ -649,7 +649,7 @@
         if (typeof Swal !== 'undefined') {
             Swal.fire({
                 title: 'Delete Homework?',
-                html: `Are you sure you want to delete <strong>"${homeworkTitle}"</strong>?<br><small>This will soft-delete the homework and detach it from associated course schedules.</small>`,
+                html: `Are you sure you want to delete <strong>"${escapeHomeworkHtml(homeworkTitle)}"</strong>?<br><small>This will soft-delete the homework and detach it from associated course schedules.</small>`,
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#FA2833',

@@ -583,12 +583,12 @@ document.addEventListener('DOMContentLoaded', function() {
         const ts = document.getElementById('topic_id'), st = document.getElementById('subtopic_id');
         ts.innerHTML = '<option value="">-- Select --</option>';
         st.innerHTML = '<option value="">-- Select --</option>';
-        if (this.value) fetch("{{ url('admin/questions/get-topics') }}/" + this.value).then(r=>r.json()).then(d=>d.forEach(t=>ts.innerHTML+=`<option value="${t.id}">${t.name}</option>`));
+        if (this.value) fetch("{{ url('admin/questions/get-topics') }}/" + this.value).then(r=>r.json()).then(d=>d.forEach(t=>{ const o = document.createElement('option'); o.value = t.id; o.textContent = t.name; ts.appendChild(o); }));
     });
     document.getElementById('topic_id').addEventListener('change', function() {
         const st = document.getElementById('subtopic_id');
         st.innerHTML = '<option value="">-- Select --</option>';
-        if (this.value) fetch("{{ url('admin/questions/get-subtopics') }}/" + this.value).then(r=>r.json()).then(d=>d.forEach(t=>st.innerHTML+=`<option value="${t.id}">${t.name}</option>`));
+        if (this.value) fetch("{{ url('admin/questions/get-subtopics') }}/" + this.value).then(r=>r.json()).then(d=>d.forEach(t=>{ const o = document.createElement('option'); o.value = t.id; o.textContent = t.name; st.appendChild(o); }));
     });
 
     // Dynamic rows

@@ -106,7 +106,7 @@
                                                             </td>
                                                             <td>{{ $student->email }}</td>
                                                             <td>
-                                                                <form action="{{ route('admin.classes.students.remove', [$class->id, $student->id]) }}" method="POST" class="d-inline" onsubmit="return confirm('Remove student {{ $student->name }} from this class?');">
+                                                                <form action="{{ route('admin.classes.students.remove', [$class->id, $student->id]) }}" method="POST" class="d-inline" onsubmit="return confirm({{ \Illuminate\Support\Js::from('Remove student ' . $student->name . ' from this class?') }});">
                                                                     @csrf
                                                                     <button type="submit" class="btn btn-sm btn-outline-danger" title="Remove from class">
                                                                         <i class="feather icon-user-minus"></i> Remove

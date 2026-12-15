@@ -27,7 +27,7 @@ class AnnouncementController extends Controller
 
         // Search by keyword
         if ($request->filled('search')) {
-            $query->where('title', 'like', '%' . $request->search . '%');
+            $query->where('title', 'like', '%' . \App\Support\SecurityHelper::escapeLike($request->search) . '%');
         }
 
         // Filter by Type
@@ -173,6 +173,8 @@ class AnnouncementController extends Controller
         }
 
         $data = $request->only(['type', 'title', 'content', 'description', 'academic_year_id', 'priority', 'show_from', 'expires_at']);
+        $data['content'] = \App\Services\HtmlSanitizer::sanitizeRichText($data['content'] ?? null);
+        $data['description'] = \App\Services\HtmlSanitizer::sanitizeRichText($data['description'] ?? null);
         $data['is_draft'] = $isDraft;
         $data['status'] = 'active';
 
@@ -267,6 +269,8 @@ class AnnouncementController extends Controller
         }
 
         $data = $request->only(['type', 'title', 'content', 'description', 'academic_year_id', 'priority', 'show_from', 'expires_at']);
+        $data['content'] = \App\Services\HtmlSanitizer::sanitizeRichText($data['content'] ?? null);
+        $data['description'] = \App\Services\HtmlSanitizer::sanitizeRichText($data['description'] ?? null);
         $data['is_draft'] = $isDraft;
 
         if ($request->hasFile('media')) {

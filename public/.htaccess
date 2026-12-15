@@ -5,6 +5,13 @@
 
     RewriteEngine On
 
+    # Block direct access to sensitive hidden files, SQL dumps, logs, and backups
+    RewriteRule ^\. - [F,L]
+    RewriteRule \.(env|sql|log|bak|old|orig|swp|sqlite|db|yml|yaml|ini|sh|dist)$ - [NC,F,L]
+
+    # Block direct execution of PHP or script files inside uploaded storage directories
+    RewriteRule ^storage/.*\.(php|php\d|phtml|phar|cgi|pl|py|sh|asp|aspx)$ - [NC,F,L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
@@ -23,3 +30,8 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+</IfModule>
+

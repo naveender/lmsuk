@@ -1,4 +1,6 @@
-<div x-on:paper-form-toast.window="if (typeof Swal !== 'undefined') { Swal.fire({ toast: true, position: 'top-end', icon: $event.detail.icon || 'success', title: $event.detail.message || 'Done!', showConfirmButton: false, timer: 2600, timerProgressBar: true }); }">
+<div data-paper-form-root
+    x-effect="document.body.classList.toggle('pp-modal-open', $wire.showPreviewModal)"
+    x-on:paper-form-toast.window="if (typeof Swal !== 'undefined') { Swal.fire({ toast: true, position: 'top-end', icon: $event.detail.icon || 'success', title: $event.detail.message || 'Done!', showConfirmButton: false, timer: 2600, timerProgressBar: true }); }">
     @push('styles')
         <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
         <link rel="stylesheet" type="text/css"
@@ -243,6 +245,7 @@
                 border-left-color: #3B82F6;
             }
         </style>
+        @include('admin.papers.partials.preview-styles')
     @endpush
 
     <div class="row">
@@ -250,10 +253,24 @@
         <div class="col-lg-7 col-md-12">
             <!-- Paper Info Form -->
             <div class="card shadow-sm">
-                <div class="card-header bg-white border-bottom py-2">
+                <div class="card-header bg-white border-bottom py-2 d-flex justify-content-between align-items-center flex-wrap" style="gap: 10px;">
                     <h4 class="card-title font-weight-bold text-primary mb-0">
                         <i class="feather icon-edit mr-50"></i>{{ $isEdit ? 'Edit' : 'Create' }} Paper Configuration
                     </h4>
+                    <button type="button"
+                        class="btn btn-sm btn-outline-info font-weight-bold"
+                        data-paper-preview-trigger
+                        wire:click="openPreview"
+                        wire:loading.attr="disabled"
+                        wire:target="openPreview">
+                        <span wire:loading.remove wire:target="openPreview">
+                            <i class="feather icon-eye mr-25"></i> Preview Complete Paper
+                        </span>
+                        <span wire:loading wire:target="openPreview">
+                            <span class="spinner-border spinner-border-sm mr-25" role="status" aria-hidden="true"></span>
+                            Preparing Preview...
+                        </span>
+                    </button>
                 </div>
                 <div class="card-content">
                     <div class="card-body">
@@ -1023,14 +1040,29 @@
 
             <!-- Selected Questions List -->
             <div class="card shadow-sm mt-2 border-left-3" style="border-left-color: #2477F9;">
-                <div class="card-header bg-white border-bottom py-2 d-flex justify-content-between align-items-center">
+                <div class="card-header bg-white border-bottom py-2 d-flex justify-content-between align-items-center flex-wrap" style="gap: 10px;">
                     <h4 class="card-title font-weight-bold text-primary mb-0">
                         <i class="feather icon-check-square mr-50"></i>Selected Questions
                         <span
                             class="badge badge-primary badge-pill ml-50 font-small-3">{{ count($selectedQuestionIds) }}</span>
                     </h4>
-                    <span class="font-small-3">Total Marks: <strong
-                            class="text-primary font-medium-1">{{ count($selectedQuestionIds) * ($default_marks ?: 1) }}</strong></span>
+                    <div class="d-flex align-items-center flex-wrap" style="gap: 12px;">
+                        <span class="font-small-3">Total Marks: <strong
+                                class="text-primary font-medium-1">{{ count($selectedQuestionIds) * ($default_marks ?: 1) }}</strong></span>
+                        <button type="button"
+                            class="btn btn-sm btn-outline-info font-weight-bold"
+                            wire:click="openPreview"
+                            wire:loading.attr="disabled"
+                            wire:target="openPreview">
+                            <span wire:loading.remove wire:target="openPreview">
+                                <i class="feather icon-eye mr-25"></i> Preview Paper
+                            </span>
+                            <span wire:loading wire:target="openPreview">
+                                <span class="spinner-border spinner-border-sm mr-25" role="status" aria-hidden="true"></span>
+                                Loading...
+                            </span>
+                        </button>
+                    </div>
                 </div>
                 <div class="card-content">
                     <div class="card-body px-1 py-2">
@@ -1105,21 +1137,37 @@
 
             <!-- Submit / Actions Card -->
             <div class="card shadow-sm mt-2">
-                <div class="card-body d-flex justify-content-between align-items-center py-1">
+                <div class="card-body d-flex justify-content-between align-items-center flex-wrap py-1" style="gap: 10px;">
                     <a href="{{ route('admin.papers.index') }}" class="btn btn-outline-warning">
                         <i class="feather icon-slash mr-25"></i> Cancel
                     </a>
 
-                    <button type="button" class="btn btn-primary btn-md px-2" wire:click="save"
-                        wire:loading.attr="disabled">
-                        <span wire:loading.remove wire:target="save">
-                            <i class="feather icon-save mr-25"></i> {{ $isEdit ? 'Update' : 'Save' }} Paper
-                        </span>
-                        <span wire:loading wire:target="save">
-                            <span class="spinner-border spinner-border-sm mr-25" role="status"
-                                aria-hidden="true"></span> Saving...
-                        </span>
-                    </button>
+                    <div class="d-flex align-items-center flex-wrap" style="gap: 10px;">
+                        <button type="button"
+                            class="btn btn-outline-info btn-md font-weight-bold"
+                            wire:click="openPreview"
+                            wire:loading.attr="disabled"
+                            wire:target="openPreview">
+                            <span wire:loading.remove wire:target="openPreview">
+                                <i class="feather icon-eye mr-25"></i> Preview Complete Paper
+                            </span>
+                            <span wire:loading wire:target="openPreview">
+                                <span class="spinner-border spinner-border-sm mr-25" role="status" aria-hidden="true"></span>
+                                Preparing Preview...
+                            </span>
+                        </button>
+
+                        <button type="button" class="btn btn-primary btn-md px-2" wire:click="save"
+                            wire:loading.attr="disabled">
+                            <span wire:loading.remove wire:target="save">
+                                <i class="feather icon-save mr-25"></i> {{ $isEdit ? 'Update' : 'Save' }} Paper
+                            </span>
+                            <span wire:loading wire:target="save">
+                                <span class="spinner-border spinner-border-sm mr-25" role="status"
+                                    aria-hidden="true"></span> Saving...
+                            </span>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1407,7 +1455,7 @@
                                                     <span class="font-weight-bold text-white d-block mb-25"><i
                                                             class="feather icon-info mr-25"></i> Explanation:</span>
                                                     @if($q->explanation)
-                                                        <div class="text-white font-small-3 font-italic mb-50">{!! $q->explanation !!}
+                                                        <div class="text-white font-small-3 font-italic mb-50">{!! \App\Services\HtmlSanitizer::sanitizeRichText($q->explanation) !!}
                                                         </div>
                                                     @endif
                                                     @if($q->explanation_images && count($q->explanation_images) > 0)
@@ -1450,8 +1498,23 @@
         </div>
     </div>
 
+    @if($showPreviewModal && $paperPreview)
+        <div class="pp-modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Complete Paper Preview"
+            @click.self="$wire.closePreview()">
+            @include('admin.papers.partials.complete-paper-preview', [
+                'paperPreview' => $paperPreview,
+                'previewQuestions' => $previewQuestions,
+                'isModal' => true,
+            ])
+        </div>
+    @endif
+
     @push('scripts')
         <script src="{{ asset('theme/app-assets/vendors/js/forms/select/select2.full.min.js') }}"></script>
         <script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
+        @include('admin.papers.partials.preview-scripts')
     @endpush
 </div>

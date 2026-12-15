@@ -72,16 +72,7 @@
                                         <small class="font-small-1 mt-25 d-inline-block">2 hours ago</small>
                                     </div>
                                 </a>
-                                <a href="{{ route('logs') }}" class="dropdown-item d-flex align-items-start py-1 px-2">
-                                    <div class="notif-icon-circle bg-light-info text-info mr-1 mt-25">
-                                        <i class="feather icon-activity"></i>
-                                    </div>
-                                    <div class="flex-grow-1">
-                                        <p class="font-weight-bold text-dark mb-25 font-small-2">Audit Logs Synced</p>
-                                        <small class="d-block font-small-1">Activity logs updated</small>
-                                        <small class="font-small-1 mt-25 d-inline-block">Today</small>
-                                    </div>
-                                </a>
+                              
                             </div>
                         </div>
                     </div>
@@ -147,17 +138,6 @@
                                     <div class="menu-text-wrap flex-grow-1">
                                         <span class="menu-item-label">System Configs</span>
                                         <span class="menu-item-desc">Application preferences</span>
-                                    </div>
-                                    <i class="feather icon-chevron-right menu-item-arrow"></i>
-                                </a>
-
-                                <a class="dropdown-item user-menu-link" href="{{ route('logs') }}">
-                                    <div class="menu-icon-box icon-box-warning">
-                                        <i class="feather icon-activity"></i>
-                                    </div>
-                                    <div class="menu-text-wrap flex-grow-1">
-                                        <span class="menu-item-label">Activity Logs</span>
-                                        <span class="menu-item-desc">Audit trail & history</span>
                                     </div>
                                     <i class="feather icon-chevron-right menu-item-arrow"></i>
                                 </a>

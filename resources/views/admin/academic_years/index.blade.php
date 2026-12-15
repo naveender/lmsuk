@@ -265,7 +265,7 @@
         if (typeof Swal !== 'undefined') {
             Swal.fire({
                 title: 'Delete Academic Year?',
-                html: `Are you sure you want to delete session <strong>${name}</strong>?`,
+                html: `Are you sure you want to delete session <strong>${escapeHtml(name)}</strong>?`,
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#FA2833',

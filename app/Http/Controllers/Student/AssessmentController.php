@@ -487,14 +487,16 @@ class AssessmentController extends Controller
         }
 
         $student = auth()->user();
-        if ($student && $student->role === 'student' && $homework->class_id) {
-            $classIds = $student->classes()->pluck('classes.id');
-            if (!$classIds->contains($homework->class_id)) {
-                abort(403, 'You do not have permission to access this homework assignment.');
-            }
+        if ($student && ! \App\Support\SecurityHelper::studentCanAccessScopedResource(
+            $student,
+            $homework->class_id,
+            $homework->year_group_id,
+            $homework->academic_year
+        )) {
+            abort(403, 'You do not have permission to access this homework assignment.');
         }
 
-        if (!$homework->file_path || !Storage::disk('public')->exists($homework->file_path)) {
+        if (!$homework->file_path || ! \App\Support\SecurityHelper::isSafeStoragePath($homework->file_path) || !Storage::disk('public')->exists($homework->file_path)) {
             return redirect()->back()->with('error', 'The requested file does not exist or has been deleted.');
         }
 
@@ -775,7 +777,7 @@ class AssessmentController extends Controller
         // Fetch filtered subtopics
         $subtopicsQuery = Topic::where('parent', $topic->id);
         if (request()->filled('subtopic_name')) {
-            $subtopicsQuery->where('name', 'like', '%' . request('subtopic_name') . '%');
+            $subtopicsQuery->where('name', 'like', '%' . \App\Support\SecurityHelper::escapeLike(request('subtopic_name')) . '%');
         }
         $subtopics = $subtopicsQuery->orderBy('name')->get();
         $filteredSubtopicIds = $subtopics->pluck('id');
@@ -785,7 +787,7 @@ class AssessmentController extends Controller
                 ->with(['questions', 'subject'])
                 ->whereIn('subtopic_id', $filteredSubtopicIds)
                 ->when(request()->filled('paper_name'), function ($q) {
-                    $q->where('title', 'like', '%' . request('paper_name') . '%');
+                    $q->where('title', 'like', '%' . \App\Support\SecurityHelper::escapeLike(request('paper_name')) . '%');
                 })
                 ->get()
                 ->groupBy('subtopic_id')
@@ -967,7 +969,7 @@ class AssessmentController extends Controller
 
         if (request()->filled('attempt_paper_name')) {
             $attemptsQuery->whereHas('paper', function ($q) {
-                $q->where('title', 'like', '%' . request('attempt_paper_name') . '%');
+                $q->where('title', 'like', '%' . \App\Support\SecurityHelper::escapeLike(request('attempt_paper_name')) . '%');
             });
         }
 
@@ -1147,7 +1149,7 @@ class AssessmentController extends Controller
                     return [
                         'question_id' => $a->question_id,
                         'is_correct' => $a->is_correct,
-                        'explanation' => $q->explanation,
+                        'explanation' => \App\Services\HtmlSanitizer::sanitizeRichText($q->explanation),
                         'correct_answer' => $correctText,
                     ];
                 });
@@ -1397,9 +1399,9 @@ class AssessmentController extends Controller
             $isLocked = ($existingAns && !$paper->allow_reattempt_question && $existingAns->confidence !== null && $existingAns->confidence !== '');
 
             $ansData = $answersData[$qId];
-            $qTimeSpent = $ansData['time_spent'] ?? 0;
+            $qTimeSpent = max(0, min(86400, (int) ($ansData['time_spent'] ?? 0)));
             if ($existingAns) {
-                $qTimeSpent = max($qTimeSpent, $existingAns->time_spent);
+                $qTimeSpent = max($qTimeSpent, (int) $existingAns->time_spent);
             }
             $qIsFlagged = isset($ansData['is_flagged']) ? (bool)$ansData['is_flagged'] : false;
 
@@ -1429,7 +1431,7 @@ class AssessmentController extends Controller
                 // Auto-grading based on question type
                 if ($question->type === 'single_choice_radio' || $question->type === 'single_choice_dropdown' || $question->type === 'picture_choice') {
                     if ($selectedOptId) {
-                        $option = QuestionOption::find($selectedOptId);
+                        $option = QuestionOption::where('question_id', $qId)->find($selectedOptId);
                         if ($option && $option->is_correct) {
                             $isCorrect = true;
                             $marksObtained = $qMarks;
@@ -1564,6 +1566,15 @@ class AssessmentController extends Controller
 
         $student = auth()->user();
         $mediaFile = \App\Models\MediaFile::findOrFail($request->media_file_id);
+
+        if ($mediaFile->publication_status !== 'published' || ! \App\Support\SecurityHelper::studentCanAccessScopedResource(
+            $student,
+            $mediaFile->class_id,
+            $mediaFile->year_group_id,
+            $mediaFile->academic_year
+        )) {
+            abort(403, 'You do not have permission to access this video.');
+        }
 
         // Fetch or create progress record
         $progress = \App\Models\StudentVideoProgress::firstOrCreate(

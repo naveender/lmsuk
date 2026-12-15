@@ -29,7 +29,7 @@ class HomeController extends Controller
         }
 
         session(['theme' => $newTheme]);
-        $cookie = cookie('theme', $newTheme, 525600, '/', null, false, false);
+        $cookie = cookie('theme', $newTheme, 525600, '/', null, $request->isSecure(), false, false, 'lax');
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([

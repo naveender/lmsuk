@@ -1593,7 +1593,8 @@ document.addEventListener('DOMContentLoaded', function () {
                     suggestionsDiv.style.display = 'none';
                 } else {
                     feedbackText.className = 'text-danger';
-                    feedbackText.innerHTML = '<i class="feather icon-alert-circle mr-25"></i>' + response.data.message;
+                    feedbackText.innerHTML = '<i class="feather icon-alert-circle mr-25"></i>';
+                    feedbackText.appendChild(document.createTextNode(response.data.message || ''));
                     if (response.data.suggestions && response.data.suggestions.length > 0) {
                         renderSuggestions(response.data.suggestions);
                     } else {

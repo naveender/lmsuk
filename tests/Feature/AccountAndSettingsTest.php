@@ -2,9 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
-use App\Models\StudentDetail;
+use App\Models\AcademicYear;
+use App\Models\BackupSetting;
+use App\Models\Classes;
 use App\Models\ParentDetail;
+use App\Models\StudentDetail;
+use App\Models\User;
+use App\Models\YearGroup;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -203,5 +207,281 @@ class AccountAndSettingsTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee(route('account.index'));
         $response->assertSee(route('settings.index'));
+    }
+
+    public function test_student_account_displays_class_group_year_academic_year_and_readonly_parent_info()
+    {
+        $academicYear = AcademicYear::firstOrCreate(
+            ['name' => '2026-2027'],
+            ['description' => 'Session 2026-2027', 'is_active' => true]
+        );
+
+        YearGroup::firstOrCreate(
+            ['value' => '5'],
+            ['title' => 'Year 5', 'description' => 'Year 5 cohort', 'is_active' => true]
+        );
+
+        $class = Classes::create([
+            'name' => 'Class 5A',
+            'group_year' => '5',
+            'academic_year' => '2026-2027',
+            'description' => 'Morning group',
+            'is_active' => true,
+        ]);
+
+        $secondClass = Classes::create([
+            'name' => 'Maths Booster',
+            'group_year' => '5',
+            'academic_year' => '2026-2027',
+            'description' => 'Extension group',
+            'is_active' => true,
+        ]);
+
+        $parent = User::factory()->create([
+            'role' => 'parent',
+            'name' => 'Jane Doe',
+            'username' => 'janedoe',
+            'email' => 'jane@parent.com',
+        ]);
+
+        ParentDetail::create([
+            'user_id' => $parent->id,
+            'phone' => '07111222333',
+            'alternate_phone' => '07444555666',
+            'emergency_contact' => 'John Doe - 07999888777',
+            'address' => '123 Oak Street, London',
+            'relation' => 'Mother',
+        ]);
+
+        $student = User::factory()->create([
+            'role' => 'student',
+            'name' => 'Leo Doe',
+            'username' => 'leodoe',
+            'email' => 'leo@student.com',
+        ]);
+
+        StudentDetail::create([
+            'user_id' => $student->id,
+            'parent_id' => $parent->id,
+            'group_year' => '5',
+            'academic_year' => (string) $academicYear->id,
+            'region' => 'London',
+            'student_phone' => '07888999000',
+            'gender' => 'male',
+            'date_of_birth' => '2015-05-15',
+        ]);
+
+        $student->classes()->sync([$class->id, $secondClass->id]);
+
+        $response = $this->actingAs($student)->get(route('account.index'));
+
+        $response->assertStatus(200);
+        $response->assertSee('Academic Information');
+        $response->assertSee('Class 5A');
+        $response->assertSee('Maths Booster');
+        $response->assertSee('Year 5');
+        $response->assertSee('2026-2027');
+        $response->assertSee('London');
+
+        $response->assertSee('Parent / Guardian Information');
+        $response->assertSee('Jane Doe');
+        $response->assertSee('Mother');
+        $response->assertSee('jane@parent.com');
+        $response->assertSee('07111222333');
+        $response->assertSee('07444555666');
+        $response->assertSee('John Doe - 07999888777');
+        $response->assertSee('123 Oak Street, London');
+        $response->assertSee('Read-Only');
+
+        // Ensure read-only academic and parent fields are not rendered as editable inputs
+        $response->assertDontSee('name="group_year"', false);
+        $response->assertDontSee('name="academic_year"', false);
+        $response->assertDontSee('name="parent_id"', false);
+        $response->assertDontSee('name="class_id"', false);
+    }
+
+    public function test_student_account_resolves_string_academic_year_and_group_year_values()
+    {
+        $class = Classes::create([
+            'name' => 'Class 6B',
+            'group_year' => 'Year 6',
+            'academic_year' => '2025-2026',
+            'is_active' => true,
+        ]);
+
+        $student = User::factory()->create([
+            'role' => 'student',
+            'name' => 'Maya Lin',
+            'username' => 'mayalin',
+            'email' => 'maya@student.com',
+        ]);
+
+        StudentDetail::create([
+            'user_id' => $student->id,
+            'group_year' => 'Year 6',
+            'academic_year' => '2025-2026',
+        ]);
+
+        $student->classes()->sync([$class->id]);
+
+        $response = $this->actingAs($student)->get(route('account.index'));
+
+        $response->assertStatus(200);
+        $response->assertSee('Class 6B');
+        $response->assertSee('Year 6');
+        $response->assertSee('2025-2026');
+    }
+
+    public function test_student_account_displays_empty_state_when_class_and_parent_are_unassigned()
+    {
+        $student = User::factory()->create([
+            'role' => 'student',
+            'name' => 'New Student',
+            'username' => 'newstudent',
+            'email' => 'new@student.com',
+        ]);
+
+        StudentDetail::create([
+            'user_id' => $student->id,
+        ]);
+
+        $response = $this->actingAs($student)->get(route('account.index'));
+
+        $response->assertStatus(200);
+        $response->assertSee('Not Assigned');
+        $response->assertSee('No Parent / Guardian Linked');
+    }
+
+    public function test_student_cannot_overwrite_academic_or_parent_fields_via_profile_update()
+    {
+        $parent = User::factory()->create(['role' => 'parent']);
+        $otherParent = User::factory()->create(['role' => 'parent']);
+
+        $student = User::factory()->create([
+            'role' => 'student',
+            'name' => 'Student One',
+            'username' => 'studentone',
+            'email' => 'studentone@test.com',
+        ]);
+
+        StudentDetail::create([
+            'user_id' => $student->id,
+            'parent_id' => $parent->id,
+            'group_year' => 'Year 5',
+            'academic_year' => '2026-2027',
+            'region' => 'London',
+            'student_phone' => '07000111222',
+            'gender' => 'male',
+        ]);
+
+        $response = $this->actingAs($student)->put(route('account.updateProfile'), [
+            'name' => 'Student One Updated',
+            'username' => 'studentone',
+            'email' => 'studentone@test.com',
+            'student_phone' => '07999000111',
+            'gender' => 'male',
+            'group_year' => 'Year 9',
+            'academic_year' => '2030-2031',
+            'parent_id' => $otherParent->id,
+            'region' => 'Manchester',
+            'role' => 'admin',
+        ]);
+
+        $response->assertRedirect(route('account.index'));
+
+        $this->assertDatabaseHas('users', [
+            'id' => $student->id,
+            'name' => 'Student One Updated',
+            'role' => 'student',
+        ]);
+
+        $this->assertDatabaseHas('student_details', [
+            'user_id' => $student->id,
+            'parent_id' => $parent->id,
+            'group_year' => 'Year 5',
+            'academic_year' => '2026-2027',
+            'region' => 'London',
+            'student_phone' => '07999000111',
+        ]);
+    }
+
+    public function test_parent_account_renders_parent_contact_fields_without_student_cards()
+    {
+        $parent = User::factory()->create([
+            'role' => 'parent',
+            'name' => 'Parent User',
+            'username' => 'parentuser',
+            'email' => 'parent@test.com',
+        ]);
+
+        ParentDetail::create([
+            'user_id' => $parent->id,
+            'phone' => '07123000456',
+            'address' => '45 High Street',
+            'relation' => 'Father',
+        ]);
+
+        $response = $this->actingAs($parent)->get(route('account.index'));
+
+        $response->assertStatus(200);
+        $response->assertSee('Parent Contact Details');
+        $response->assertSee('07123000456');
+        $response->assertSee('45 High Street');
+        $response->assertDontSee('Academic Information');
+        $response->assertDontSee('Parent / Guardian Information');
+    }
+
+    public function test_student_settings_preferences_persist_in_session_without_altering_global_settings()
+    {
+        $student = User::factory()->create(['role' => 'student']);
+
+        $response = $this->actingAs($student)->post(route('settings.update'), [
+            'theme' => 'dark',
+            'pref_announcements_email' => '0',
+            'pref_assessments_email' => '1',
+            'pref_sound_alerts' => '0',
+            'pref_date_format' => 'Y-m-d',
+        ]);
+
+        $response->assertSessionHas('success', 'Settings updated successfully.');
+        $response->assertSessionHas('theme', 'dark');
+        $this->assertNull(BackupSetting::get('pref_date_format'));
+
+        $page = $this->actingAs($student)->get(route('settings.index'));
+        $page->assertStatus(200);
+        $page->assertSee('1/3 Active');
+        $page->assertSee('Dark Mode');
+        $page->assertSee('<option value="Y-m-d" selected>', false);
+    }
+
+    public function test_admin_can_save_all_settings_including_backup_notification_fields()
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $page = $this->actingAs($admin)->get(route('settings.index'));
+        $page->assertStatus(200);
+        $page->assertDontSee('name="storage_default_path"', false);
+
+        $response = $this->actingAs($admin)->post(route('settings.update'), [
+            'theme' => 'light',
+            'pref_announcements_email' => '1',
+            'pref_assessments_email' => '1',
+            'pref_sound_alerts' => '1',
+            'pref_date_format' => 'd/m/Y',
+            'notification_email_enabled' => '1',
+            'notification_email' => 'alerts@aspire.com',
+        ]);
+
+        $response->assertSessionHas('success', 'Settings updated successfully.');
+        $this->assertSame('alerts@aspire.com', BackupSetting::get('notification_email'));
+    }
+
+    public function test_student_cannot_submit_admin_notification_email_key()
+    {
+        $student = User::factory()->create(['role' => 'student']);
+
+        $this->actingAs($student)->post(route('settings.update'), [
+            'notification_email' => 'unauthorized@test.com',
+        ])->assertStatus(403);
     }
 }

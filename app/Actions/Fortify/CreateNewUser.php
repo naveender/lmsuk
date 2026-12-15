@@ -40,12 +40,18 @@ class CreateNewUser implements CreatesNewUsers
             'password' => $this->passwordRules(),
         ])->validate();
 
-        return User::create([
+        $user = new User([
             'name' => $input['name'],
             'username' => strtolower($input['username']),
-            'email' => $input['email'],
-            'role' => $input['role'],
+            'email' => strtolower($input['email']),
             'password' => Hash::make($input['password']),
         ]);
+
+        // Assign non-fillable security attributes explicitly; role is validated above to student|parent only.
+        $user->role = $input['role'];
+        $user->is_active = true;
+        $user->save();
+
+        return $user;
     }
 }

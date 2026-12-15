@@ -163,9 +163,9 @@ class Paper extends Model
                     ->where(function ($s) use ($student) {
                         $s->where('assign_mode', 'all')
                           ->whereExists(function ($existsQuery) use ($student) {
-                              $existsQuery->select(\Illuminate\Support\Facades\DB::raw(1))
+                              $existsQuery->selectRaw('1')
                                   ->from('class_student')
-                                  ->whereColumn('class_student.user_id', \Illuminate\Support\Facades\DB::raw($student->id));
+                                  ->where('class_student.user_id', '=', $student->id);
                           })
                           ->orWhereIn('target_id', $student->classes()->pluck('classes.id'));
                     });
@@ -175,9 +175,9 @@ class Paper extends Model
                     ->where(function ($s) use ($student) {
                         $s->where('assign_mode', 'all')
                           ->whereExists(function ($existsQuery) use ($student) {
-                              $existsQuery->select(\Illuminate\Support\Facades\DB::raw(1))
+                              $existsQuery->selectRaw('1')
                                   ->from('student_details')
-                                  ->whereColumn('student_details.user_id', \Illuminate\Support\Facades\DB::raw($student->id))
+                                  ->where('student_details.user_id', '=', $student->id)
                                   ->whereNotNull('student_details.academic_year');
                           })
                           ->orWhere('target_id', $student->studentDetail?->academic_year);
@@ -188,9 +188,9 @@ class Paper extends Model
                     ->where(function ($s) use ($student) {
                         $s->where('assign_mode', 'all')
                           ->whereExists(function ($existsQuery) use ($student) {
-                              $existsQuery->select(\Illuminate\Support\Facades\DB::raw(1))
+                              $existsQuery->selectRaw('1')
                                   ->from('student_details')
-                                  ->whereColumn('student_details.user_id', \Illuminate\Support\Facades\DB::raw($student->id))
+                                  ->where('student_details.user_id', '=', $student->id)
                                   ->whereNotNull('student_details.group_year');
                           })
                           ->orWhere('target_value', $student->studentDetail?->group_year);

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Paper;
 use App\Models\Subject;
 use App\Models\Classes;
+use App\Services\PaperPreviewBuilder;
 use Illuminate\Http\Request;
 
 class PaperController extends Controller
@@ -18,7 +19,7 @@ class PaperController extends Controller
         $query = Paper::with(['subject', 'class', 'user', 'assignments']);
 
         if ($request->filled('search')) {
-            $query->where('title', 'like', '%' . $request->search . '%');
+            $query->where('title', 'like', '%' . \App\Support\SecurityHelper::escapeLike($request->search) . '%');
         }
 
         if ($request->filled('type')) {
@@ -58,6 +59,20 @@ class PaperController extends Controller
     public function edit(Paper $paper)
     {
         return view('admin.papers.edit', compact('paper'));
+    }
+
+    /**
+     * Preview the complete paper with all metadata, questions, and answer keys.
+     */
+    public function preview(Paper $paper)
+    {
+        $previewData = PaperPreviewBuilder::fromPaper($paper);
+
+        return view('admin.papers.preview', [
+            'paper' => $paper,
+            'paperPreview' => $previewData['paperPreview'],
+            'previewQuestions' => $previewData['previewQuestions'],
+        ]);
     }
 
     /**
