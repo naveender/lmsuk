@@ -316,12 +316,7 @@
                             <span class="menu-text">System Configs</span>
                         </a>
                     </li>
-                    <li class="{{ request()->routeIs('logs') ? 'active' : '' }}" data-title="Activity Logs">
-                        <a href="{{ route('logs') }}" class="menu-link">
-                            <i data-lucide="file-text"></i>
-                            <span class="menu-text">Activity Logs</span>
-                        </a>
-                    </li>
+                   
                 </ul>
             </li>
 
