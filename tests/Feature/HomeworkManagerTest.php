@@ -201,6 +201,50 @@ class HomeworkManagerTest extends TestCase
         $response->assertHeader('content-disposition', 'attachment; filename=test_doc.txt');
     }
 
+    public function test_admin_can_view_inline_homework_file_and_download_non_inline_via_view_file()
+    {
+        $this->actingAs($this->admin);
+
+        Storage::disk('public')->put('homeworks/worksheet.pdf', '%PDF-1.4 fake pdf content');
+        Storage::disk('public')->put('homeworks/worksheet.docx', 'fake docx content');
+
+        $inlineHomework = Homework::create([
+            'title' => 'PDF Worksheet',
+            'subject_id' => $this->subject->id,
+            'class_id' => $this->class->id,
+            'year_group_id' => $this->yearGroup->id,
+            'academic_year' => $this->academicYear->name,
+            'user_id' => $this->admin->id,
+            'file_path' => 'homeworks/worksheet.pdf',
+            'file_name' => 'worksheet.pdf',
+            'file_type' => 'pdf',
+            'file_size' => '25 B',
+        ]);
+
+        $inlineResponse = $this->get(route('admin.homeworks.view-file', $inlineHomework->id));
+        $inlineResponse->assertStatus(200);
+        $inlineResponse->assertHeader('content-disposition', 'inline; filename=worksheet.pdf');
+        $inlineResponse->assertHeader('x-content-type-options', 'nosniff');
+
+        $attachmentHomework = Homework::create([
+            'title' => 'DOCX Worksheet',
+            'subject_id' => $this->subject->id,
+            'class_id' => $this->class->id,
+            'year_group_id' => $this->yearGroup->id,
+            'academic_year' => $this->academicYear->name,
+            'user_id' => $this->admin->id,
+            'file_path' => 'homeworks/worksheet.docx',
+            'file_name' => 'worksheet.docx',
+            'file_type' => 'docx',
+            'file_size' => '17 B',
+        ]);
+
+        $attachmentResponse = $this->get(route('admin.homeworks.view-file', $attachmentHomework->id));
+        $attachmentResponse->assertStatus(200);
+        $attachmentResponse->assertHeader('content-disposition', 'attachment; filename=worksheet.docx');
+        $attachmentResponse->assertHeader('x-content-type-options', 'nosniff');
+    }
+
     public function test_admin_can_delete_homework_and_clean_up_files()
     {
         $this->actingAs($this->admin);

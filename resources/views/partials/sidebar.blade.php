@@ -168,6 +168,13 @@
                             <span class="menu-text">Quizzes Directory</span>
                         </a>
                     </li>
+                     <li class=""
+                        data-title="Create Test Using AI">
+                        <a href="#" class="menu-link">
+                            <i data-lucide="bot"></i>
+                            <span class="menu-text">Generate Using AI</span>
+                        </a>
+                    </li>
                 </ul>
             </li>
 
