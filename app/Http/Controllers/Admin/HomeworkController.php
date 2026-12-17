@@ -186,7 +186,7 @@ class HomeworkController extends Controller
             return redirect()->back()->with('error', 'The requested file does not exist or has been deleted.');
         }
 
-        $disposition = in_array($file['ext'], ['pdf', 'txt', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? 'inline' : 'attachment';
+        $disposition = in_array($file['extension'], ['pdf', 'txt', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? 'inline' : 'attachment';
 
         return Storage::disk('public')->response(
             $homework->file_path,
