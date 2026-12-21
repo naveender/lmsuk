@@ -776,19 +776,773 @@
         color: #60a5fa !important;
     }
 
-    /* Teacher Checklist in Share Modal */
-    .coh-teacher-list {
-        max-height: 170px;
-        overflow-y: auto;
-        border: 1px solid #e2e8f0;
-        border-radius: 10px;
-        padding: 8px 12px;
-        background: #f8fafc;
+    /* ==========================================================================
+       ENTERPRISE MODALS (COMPARE COHORTS, SHARE WITH TEACHERS, QUESTION DETAIL)
+       ========================================================================== */
+    .ent-modal-dialog-xl {
+        max-width: min(1020px, calc(100vw - 24px));
     }
 
-    .dark-layout .coh-teacher-list {
+    .ent-modal-dialog-lg {
+        max-width: min(740px, calc(100vw - 24px));
+    }
+
+    .ent-modal-dialog-md {
+        max-width: min(580px, calc(100vw - 24px));
+    }
+
+    .ent-modal-content {
+        border: 1px solid #dbe3ef;
+        border-radius: 18px !important;
+        overflow: hidden;
+        box-shadow: 0 28px 65px -15px rgba(2, 6, 23, 0.35), 0 0 0 1px rgba(15, 23, 42, 0.04);
+        background: #ffffff;
+    }
+
+    .dark-layout .ent-modal-content {
+        background: #0f172a;
+        border-color: #26334d;
+        box-shadow: 0 28px 65px -15px rgba(0, 0, 0, 0.7);
+    }
+
+    .ent-modal-header {
+        background: linear-gradient(135deg, #07193f 0%, #0d2b6b 58%, #1545a8 100%);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        padding: 16px 22px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+    }
+
+    .ent-modal-header-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+    }
+
+    .ent-modal-icon-badge {
+        width: 40px;
+        height: 40px;
+        border-radius: 11px;
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        color: #ffffff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+
+    .ent-modal-title {
+        color: #ffffff;
+        font-size: 1.05rem;
+        font-weight: 800;
+        margin: 0;
+        line-height: 1.25;
+        letter-spacing: -0.01em;
+    }
+
+    .ent-modal-subtitle {
+        color: rgba(219, 234, 254, 0.86);
+        font-size: 0.77rem;
+        font-weight: 500;
+        margin: 2px 0 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .ent-modal-close {
+        width: 32px;
+        height: 32px;
+        border-radius: 9px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: rgba(255, 255, 255, 0.08);
+        color: #ffffff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        flex-shrink: 0;
+        font-size: 1.15rem;
+        line-height: 1;
+    }
+
+    .ent-modal-close:hover {
+        background: rgba(255, 255, 255, 0.2);
+        transform: scale(1.04);
+    }
+
+    .ent-modal-body {
+        padding: 20px 22px;
+        background: #f8fafc;
+        max-height: calc(100vh - 205px);
+        overflow-y: auto;
+    }
+
+    .dark-layout .ent-modal-body {
+        background: #0b1220;
+    }
+
+    .ent-modal-footer {
+        background: #ffffff;
+        border-top: 1px solid #e2e8f0;
+        padding: 13px 22px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .dark-layout .ent-modal-footer {
+        background: #111827;
+        border-top-color: #1e293b;
+    }
+
+    .ent-footer-meta {
+        font-size: 0.77rem;
+        color: #64748b;
+        font-weight: 500;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .dark-layout .ent-footer-meta {
+        color: #94a3b8;
+    }
+
+    .ent-btn-secondary {
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        color: #334155 !important;
+        border-radius: 9px;
+        padding: 8px 16px;
+        font-size: 0.83rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+
+    .ent-btn-secondary:hover {
+        background: #f1f5f9;
+        border-color: #94a3b8;
+    }
+
+    .dark-layout .ent-btn-secondary {
+        background: #1e293b;
+        border-color: #334155;
+        color: #e2e8f0 !important;
+    }
+
+    .ent-btn-primary {
+        background: linear-gradient(135deg, #1757c1 0%, #2477f9 100%);
+        border: none;
+        color: #ffffff !important;
+        border-radius: 9px;
+        padding: 8px 18px;
+        font-size: 0.83rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(36, 119, 249, 0.25);
+        transition: all 0.15s ease;
+    }
+
+    .ent-btn-primary:hover:not(:disabled) {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 18px rgba(36, 119, 249, 0.35);
+    }
+
+    .ent-btn-primary:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    /* Compare Cohorts Workbench */
+    .ent-compare-toolbar {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 13px;
+        padding: 14px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+        align-items: end;
+        gap: 12px;
+        margin-bottom: 16px;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+    }
+
+    .dark-layout .ent-compare-toolbar {
+        background: #162033;
+        border-color: #293548;
+    }
+
+    @media (max-width: 767px) {
+        .ent-compare-toolbar {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .ent-cohort-picker-label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #64748b;
+        margin-bottom: 5px;
+    }
+
+    .dark-layout .ent-cohort-picker-label {
+        color: #94a3b8;
+    }
+
+    .ent-cohort-tag {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+    }
+
+    .ent-cohort-tag.a { background: #2563eb; }
+    .ent-cohort-tag.b { background: #8b5cf6; }
+
+    .ent-select-control {
+        width: 100%;
+        border: 1px solid #cbd5e1;
+        background: #f8fafc;
+        color: #0f172a;
+        border-radius: 9px;
+        padding: 8px 11px;
+        font-size: 0.84rem;
+        font-weight: 600;
+        outline: none;
+        transition: border-color 0.15s ease;
+    }
+
+    .ent-select-control:focus {
+        border-color: #2477f9;
+        background: #ffffff;
+    }
+
+    .dark-layout .ent-select-control {
         background: #0f172a;
         border-color: #334155;
+        color: #f1f5f9;
+    }
+
+    .ent-swap-btn {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        border: 1px solid #cbd5e1;
+        background: #f8fafc;
+        color: #334155;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+
+    .ent-swap-btn:hover {
+        border-color: #2477f9;
+        color: #2477f9;
+        background: #eff6ff;
+    }
+
+    .dark-layout .ent-swap-btn {
+        background: #0f172a;
+        border-color: #334155;
+        color: #cbd5e1;
+    }
+
+    .ent-insight-banner {
+        border-radius: 12px;
+        padding: 11px 14px;
+        margin-bottom: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        font-size: 0.83rem;
+        border: 1px solid #bfdbfe;
+        background: linear-gradient(90deg, #eff6ff 0%, #f5f3ff 100%);
+        color: #1e3a8a;
+    }
+
+    .dark-layout .ent-insight-banner {
+        background: linear-gradient(90deg, rgba(37, 99, 235, 0.16) 0%, rgba(139, 92, 246, 0.16) 100%);
+        border-color: rgba(96, 165, 250, 0.3);
+        color: #dbeafe;
+    }
+
+    .ent-compare-snapshots {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+        margin-bottom: 16px;
+    }
+
+    @media (max-width: 767px) {
+        .ent-compare-snapshots {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .ent-snap-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 13px;
+        padding: 14px 16px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .ent-snap-card.cohort-a { border-top: 3px solid #2563eb; }
+    .ent-snap-card.cohort-b { border-top: 3px solid #8b5cf6; }
+
+    .dark-layout .ent-snap-card {
+        background: #162033;
+        border-color: #293548;
+    }
+
+    .ent-snap-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+
+    .ent-snap-badge {
+        font-size: 0.68rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        padding: 2px 8px;
+        border-radius: 999px;
+    }
+
+    .ent-snap-badge.a { background: #dbeafe; color: #1d4ed8; }
+    .ent-snap-badge.b { background: #ede9fe; color: #6d28d9; }
+
+    .dark-layout .ent-snap-badge.a { background: rgba(37, 99, 235, 0.25); color: #93c5fd; }
+    .dark-layout .ent-snap-badge.b { background: rgba(139, 92, 246, 0.25); color: #c4b5fd; }
+
+    .ent-snap-name {
+        font-size: 0.96rem;
+        font-weight: 800;
+        color: #0f172a;
+        margin-bottom: 8px;
+    }
+
+    .dark-layout .ent-snap-name {
+        color: #f8fafc;
+    }
+
+    .ent-snap-stats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+
+    .ent-snap-stat-val {
+        font-size: 1.08rem;
+        font-weight: 800;
+        color: #0f172a;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .dark-layout .ent-snap-stat-val {
+        color: #f8fafc;
+    }
+
+    .ent-snap-stat-lbl {
+        font-size: 0.7rem;
+        color: #64748b;
+        font-weight: 600;
+    }
+
+    .dark-layout .ent-snap-stat-lbl {
+        color: #94a3b8;
+    }
+
+    .ent-tier-bar {
+        height: 8px;
+        border-radius: 999px;
+        background: #e2e8f0;
+        overflow: hidden;
+        display: flex;
+    }
+
+    .dark-layout .ent-tier-bar {
+        background: #0f172a;
+    }
+
+    .ent-compare-viz-grid {
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 14px;
+        margin-bottom: 16px;
+    }
+
+    @media (max-width: 991px) {
+        .ent-compare-viz-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .ent-subpanel {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 13px;
+        padding: 14px 16px;
+    }
+
+    .dark-layout .ent-subpanel {
+        background: #162033;
+        border-color: #293548;
+    }
+
+    .ent-subpanel-title {
+        font-size: 0.84rem;
+        font-weight: 700;
+        color: #0f172a;
+        margin: 0 0 10px;
+    }
+
+    .dark-layout .ent-subpanel-title {
+        color: #f8fafc;
+    }
+
+    .ent-topic-cmp-row {
+        margin-bottom: 10px;
+    }
+
+    .ent-topic-cmp-row:last-child {
+        margin-bottom: 0;
+    }
+
+    .ent-topic-cmp-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 0.77rem;
+        font-weight: 600;
+        color: #334155;
+        margin-bottom: 4px;
+    }
+
+    .dark-layout .ent-topic-cmp-head {
+        color: #cbd5e1;
+    }
+
+    .ent-topic-bars {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+    }
+
+    .ent-topic-track {
+        height: 6px;
+        border-radius: 999px;
+        background: #edf2f7;
+        overflow: hidden;
+    }
+
+    .dark-layout .ent-topic-track {
+        background: #0f172a;
+    }
+
+    .ent-delta-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        font-size: 0.74rem;
+        font-weight: 700;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .ent-delta-pill.up   { background: #dcfce7; color: #15803d; }
+    .ent-delta-pill.down { background: #fee2e2; color: #b91c1c; }
+    .ent-delta-pill.flat { background: #f1f5f9; color: #475569; }
+
+    .dark-layout .ent-delta-pill.up   { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+    .dark-layout .ent-delta-pill.down { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .dark-layout .ent-delta-pill.flat { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+
+    .ent-cmp-table {
+        width: 100%;
+        margin: 0;
+        font-size: 0.82rem;
+    }
+
+    .ent-cmp-table thead th {
+        background: #f8fafc;
+        color: #475569;
+        font-size: 0.74rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        border-bottom: 1px solid #e2e8f0;
+        padding: 10px 12px;
+    }
+
+    .dark-layout .ent-cmp-table thead th {
+        background: #0f172a;
+        color: #94a3b8;
+        border-bottom-color: #293548;
+    }
+
+    .ent-cmp-table tbody td {
+        padding: 10px 12px;
+        border-top: 1px solid #f1f5f9;
+        color: #1e293b;
+        vertical-align: middle;
+    }
+
+    .dark-layout .ent-cmp-table tbody td {
+        border-top-color: #243044;
+        color: #e2e8f0;
+    }
+
+    /* Share with Teachers Enterprise Composer */
+    .ent-share-context-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 12px 14px;
+        margin-bottom: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .dark-layout .ent-share-context-card {
+        background: #162033;
+        border-color: #293548;
+    }
+
+    .ent-attach-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        color: #b91c1c;
+        border-radius: 8px;
+        padding: 5px 10px;
+        font-size: 0.74rem;
+        font-weight: 700;
+    }
+
+    .dark-layout .ent-attach-chip {
+        background: rgba(239, 68, 68, 0.16);
+        border-color: rgba(239, 68, 68, 0.35);
+        color: #fca5a5;
+    }
+
+    .ent-section-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 13px 14px;
+        margin-bottom: 14px;
+    }
+
+    .dark-layout .ent-section-card {
+        background: #162033;
+        border-color: #293548;
+    }
+
+    .ent-recipients-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        min-height: 28px;
+        align-items: center;
+    }
+
+    .ent-recipient-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: #eff6ff;
+        border: 1px solid #bfdbfe;
+        color: #1e40af;
+        border-radius: 999px;
+        padding: 3px 9px 3px 4px;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+
+    .dark-layout .ent-recipient-pill {
+        background: rgba(37, 99, 235, 0.22);
+        border-color: rgba(96, 165, 250, 0.35);
+        color: #bfdbfe;
+    }
+
+    .ent-pill-avatar {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: #2563eb;
+        color: #ffffff;
+        font-size: 0.63rem;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .ent-pill-remove {
+        border: none;
+        background: transparent;
+        color: inherit;
+        font-size: 0.9rem;
+        line-height: 1;
+        padding: 0 2px;
+        cursor: pointer;
+        opacity: 0.7;
+    }
+
+    .ent-pill-remove:hover {
+        opacity: 1;
+    }
+
+    .ent-staff-directory {
+        max-height: 185px;
+        overflow-y: auto;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+        margin-top: 9px;
+    }
+
+    @media (max-width: 575px) {
+        .ent-staff-directory {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .ent-staff-card {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 7px 10px;
+        background: #f8fafc;
+        cursor: pointer;
+        transition: all 0.14s ease;
+        margin: 0;
+        user-select: none;
+    }
+
+    .ent-staff-card:hover {
+        border-color: #93c5fd;
+        background: #ffffff;
+    }
+
+    .ent-staff-card.is-selected {
+        border-color: #2563eb;
+        background: #eff6ff;
+        box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.15);
+    }
+
+    .dark-layout .ent-staff-card {
+        background: #0f172a;
+        border-color: #293548;
+    }
+
+    .dark-layout .ent-staff-card.is-selected {
+        border-color: #3b82f6;
+        background: rgba(37, 99, 235, 0.18);
+    }
+
+    .ent-staff-avatar {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%);
+        color: #ffffff;
+        font-size: 0.72rem;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .ent-staff-meta {
+        min-width: 0;
+        flex: 1;
+    }
+
+    .ent-staff-name {
+        font-size: 0.79rem;
+        font-weight: 700;
+        color: #0f172a;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .dark-layout .ent-staff-name {
+        color: #f1f5f9;
+    }
+
+    .ent-staff-sub {
+        font-size: 0.7rem;
+        color: #64748b;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .dark-layout .ent-staff-sub {
+        color: #94a3b8;
+    }
+
+    .ent-template-chip {
+        border: 1px solid #cbd5e1;
+        background: #f8fafc;
+        color: #334155;
+        border-radius: 999px;
+        padding: 3px 10px;
+        font-size: 0.72rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.14s ease;
+    }
+
+    .ent-template-chip:hover {
+        border-color: #2477f9;
+        color: #2477f9;
+        background: #eff6ff;
+    }
+
+    .dark-layout .ent-template-chip {
+        background: #0f172a;
+        border-color: #334155;
+        color: #cbd5e1;
     }
 
     /* Print Stylesheet */
@@ -1092,104 +1846,198 @@
     </div>
 </div>
 
-<!-- Compare Cohorts Modal -->
-<div class="modal fade" id="compareCohortsModal" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
-        <div class="modal-content" style="border-radius: 14px;">
-            <div class="modal-header bg-primary text-white" style="border-top-left-radius: 14px; border-top-right-radius: 14px;">
-                <h5 class="modal-title text-white font-weight-bold">
-                    <i class="feather icon-sliders mr-50"></i> Compare Cohorts
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+<!-- Enterprise Compare Cohorts Modal -->
+<div class="modal fade" id="compareCohortsModal" tabindex="-1" role="dialog" aria-labelledby="compareModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered ent-modal-dialog-xl" role="document">
+        <div class="modal-content ent-modal-content">
+            <div class="ent-modal-header">
+                <div class="ent-modal-header-left">
+                    <div class="ent-modal-icon-badge">
+                        <i data-lucide="arrow-left-right" style="width: 19px; height: 19px;"></i>
+                    </div>
+                    <div style="min-width: 0;">
+                        <h5 class="ent-modal-title" id="compareModalTitle">Cohort Benchmark &amp; Comparison</h5>
+                        <p class="ent-modal-subtitle" id="compare-modal-subtitle">Side-by-side performance analysis on the selected assessment</p>
+                    </div>
+                </div>
+                <button type="button" class="ent-modal-close" data-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
-            <div class="modal-body">
-                <div class="row mb-2">
-                    <div class="col-md-5 mb-1 mb-md-0">
-                        <label class="font-weight-bold font-small-3" for="compare-cohort-a">Primary Cohort</label>
-                        <select id="compare-cohort-a" class="form-control"></select>
+
+            <div class="ent-modal-body">
+                <div class="ent-compare-toolbar">
+                    <div>
+                        <label class="ent-cohort-picker-label" for="compare-cohort-a">
+                            <span class="ent-cohort-tag a"></span> Cohort A (Baseline)
+                        </label>
+                        <select id="compare-cohort-a" class="ent-select-control"></select>
                     </div>
-                    <div class="col-md-5 mb-1 mb-md-0">
-                        <label class="font-weight-bold font-small-3" for="compare-cohort-b">Compare With</label>
-                        <select id="compare-cohort-b" class="form-control"></select>
+
+                    <button type="button" class="ent-swap-btn" id="btn-swap-cohorts" title="Swap Cohorts A &amp; B" aria-label="Swap Cohorts">
+                        <i data-lucide="repeat" style="width: 16px; height: 16px;"></i>
+                    </button>
+
+                    <div>
+                        <label class="ent-cohort-picker-label" for="compare-cohort-b">
+                            <span class="ent-cohort-tag b"></span> Cohort B (Benchmark)
+                        </label>
+                        <select id="compare-cohort-b" class="ent-select-control"></select>
                     </div>
-                    <div class="col-md-2 d-flex align-items-end">
-                        <button type="button" class="btn btn-primary btn-block font-weight-bold" id="btn-run-compare">
-                            Compare
-                        </button>
-                    </div>
+
+                    <button type="button" class="ent-btn-primary" id="btn-run-compare">
+                        <i data-lucide="bar-chart-3" style="width: 15px; height: 15px;"></i>
+                        <span>Compare</span>
+                    </button>
                 </div>
 
                 <div id="compare-results-area">
-                    <div class="text-center text-muted py-3">Select two cohorts and click Compare to analyze side-by-side metrics.</div>
+                    <div class="text-center text-muted py-4">Select two cohorts to analyze side-by-side performance metrics.</div>
                 </div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Close</button>
+
+            <div class="ent-modal-footer">
+                <div class="ent-footer-meta" id="compare-footer-meta">
+                    <i data-lucide="layers" style="width: 14px; height: 14px;"></i>
+                    <span>Real-time cohort comparison</span>
+                </div>
+                <div class="d-flex align-items-center" style="gap: 8px;">
+                    <button type="button" class="ent-btn-secondary d-none" id="btn-switch-to-cohort-b">
+                        View Cohort B Report
+                    </button>
+                    <button type="button" class="ent-btn-secondary" data-dismiss="modal">Close</button>
+                </div>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Share with Teachers Modal -->
-<div class="modal fade" id="shareTeachersModal" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" role="document">
-        <div class="modal-content" style="border-radius: 14px;">
-            <div class="modal-header bg-primary text-white" style="border-top-left-radius: 14px; border-top-right-radius: 14px;">
-                <h5 class="modal-title text-white font-weight-bold">
-                    <i class="feather icon-share-2 mr-50"></i> Share Cohort Report with Teachers
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+<!-- Enterprise Share with Teachers Modal -->
+<div class="modal fade" id="shareTeachersModal" tabindex="-1" role="dialog" aria-labelledby="shareModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered ent-modal-dialog-lg" role="document">
+        <div class="modal-content ent-modal-content">
+            <div class="ent-modal-header">
+                <div class="ent-modal-header-left">
+                    <div class="ent-modal-icon-badge">
+                        <i data-lucide="send" style="width: 18px; height: 18px;"></i>
+                    </div>
+                    <div style="min-width: 0;">
+                        <h5 class="ent-modal-title" id="shareModalTitle">Share Cohort Report with Teachers</h5>
+                        <p class="ent-modal-subtitle">Distribute executive summary &amp; full PDF report directly to faculty</p>
+                    </div>
+                </div>
+                <button type="button" class="ent-modal-close" data-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
-            <form id="shareTeachersForm">
-                <div class="modal-body">
-                    <div class="alert alert-light border mb-2 py-75 px-1" id="share-modal-summary"></div>
 
-                    @if($teachers->isNotEmpty())
-                        <div class="form-group">
-                            <label class="font-weight-bold">Select Staff / Tutors</label>
-                            <div class="coh-teacher-list">
+            <form id="shareTeachersForm">
+                <div class="ent-modal-body">
+                    <!-- Report & Attachment Context Card -->
+                    <div class="ent-share-context-card" id="share-modal-summary"></div>
+
+                    <!-- Recipients Composer -->
+                    <div class="ent-section-card">
+                        <div class="d-flex align-items-center justify-content-between flex-wrap mb-75" style="gap: 8px;">
+                            <span class="font-weight-bold font-small-3">Recipients <span class="badge badge-light-primary ml-25" id="share-recipient-count-badge">0 selected</span></span>
+                            @if($teachers->isNotEmpty())
+                                <div class="d-flex align-items-center" style="gap: 10px;">
+                                    <button type="button" class="btn btn-link btn-sm p-0 font-weight-bold" id="btn-select-all-teachers">Select All Staff</button>
+                                    <button type="button" class="btn btn-link btn-sm p-0 text-muted" id="btn-clear-teachers">Clear</button>
+                                </div>
+                            @endif
+                        </div>
+
+                        <div class="ent-recipients-pills mb-1" id="share-recipients-pills">
+                            <span class="text-muted font-small-2">No recipients selected yet — choose staff below or add external emails.</span>
+                        </div>
+
+                        @if($teachers->isNotEmpty())
+                            <input type="search"
+                                   id="share-teacher-search"
+                                   class="form-control form-control-sm"
+                                   placeholder="Filter staff by name, role, or email..."
+                                   aria-label="Filter staff">
+
+                            <div class="ent-staff-directory" id="share-staff-directory">
                                 @foreach($teachers as $teacher)
-                                    <div class="custom-control custom-checkbox mb-50">
+                                    @php
+                                        $initials = collect(explode(' ', trim($teacher->name)))
+                                            ->filter()
+                                            ->map(fn ($p) => mb_substr($p, 0, 1))
+                                            ->take(2)
+                                            ->implode('');
+                                        $initials = $initials !== '' ? mb_strtoupper($initials) : 'TR';
+                                    @endphp
+                                    <label class="ent-staff-card"
+                                           for="teacher-cb-{{ $teacher->id }}"
+                                           data-search="{{ strtolower($teacher->name . ' ' . $teacher->role . ' ' . $teacher->email) }}">
                                         <input type="checkbox"
-                                               class="custom-control-input share-teacher-cb"
+                                               class="share-teacher-cb"
                                                id="teacher-cb-{{ $teacher->id }}"
-                                               value="{{ $teacher->email }}">
-                                        <label class="custom-control-label" for="teacher-cb-{{ $teacher->id }}">
-                                            <strong>{{ $teacher->name }}</strong>
-                                            <span class="text-muted font-small-2">({{ ucfirst($teacher->role) }} &bull; {{ $teacher->email }})</span>
-                                        </label>
-                                    </div>
+                                               value="{{ $teacher->email }}"
+                                               data-name="{{ $teacher->name }}"
+                                               data-initials="{{ $initials }}"
+                                               style="accent-color: #2563eb; width: 15px; height: 15px; flex-shrink: 0;">
+                                        <span class="ent-staff-avatar">{{ $initials }}</span>
+                                        <div class="ent-staff-meta">
+                                            <div class="ent-staff-name">{{ $teacher->name }}</div>
+                                            <div class="ent-staff-sub">{{ ucfirst($teacher->role) }} &bull; {{ $teacher->email }}</div>
+                                        </div>
+                                    </label>
                                 @endforeach
                             </div>
-                        </div>
-                    @endif
+                        @endif
 
-                    <div class="form-group">
-                        <label class="font-weight-bold" for="share-extra-emails">Additional Email(s)</label>
-                        <input type="text"
-                               class="form-control"
-                               id="share-extra-emails"
-                               placeholder="teacher1@school.org, head@school.org">
-                        <small class="text-muted">Optional comma-separated emails in addition to any checked staff above.</small>
+                        <div class="mt-1 pt-75 border-top">
+                            <label class="font-weight-bold font-small-2 mb-25 d-block" for="share-extra-emails">Additional Email(s)</label>
+                            <div class="input-group input-group-sm">
+                                <input type="text"
+                                       class="form-control"
+                                       id="share-extra-emails"
+                                       placeholder="Type email(s) e.g. head@school.org and press Enter or comma...">
+                                <div class="input-group-append">
+                                    <button type="button" class="btn btn-outline-primary font-weight-bold" id="btn-add-extra-email">+ Add</button>
+                                </div>
+                            </div>
+                            <small class="text-danger d-none mt-25" id="share-email-error"></small>
+                        </div>
                     </div>
 
-                    <div class="form-group mb-0">
-                        <label class="font-weight-bold" for="share-custom-note">Note for Teachers (Optional)</label>
+                    <!-- Note & Quick Templates -->
+                    <div class="ent-section-card mb-0">
+                        <div class="d-flex align-items-center justify-content-between flex-wrap mb-75" style="gap: 6px;">
+                            <label class="font-weight-bold font-small-3 mb-0" for="share-custom-note">Note for Teachers <span class="text-muted font-weight-normal">(Optional)</span></label>
+                            <div class="d-flex flex-wrap align-items-center" style="gap: 5px;">
+                                <button type="button" class="ent-template-chip" data-template="weak">Review Weak Questions</button>
+                                <button type="button" class="ent-template-chip" data-template="highlights">Cohort Highlights</button>
+                                <button type="button" class="ent-template-chip" data-template="intervention">Intervention Plan</button>
+                            </div>
+                        </div>
                         <textarea class="form-control"
                                   id="share-custom-note"
                                   rows="3"
-                                  placeholder="Highlight review topics, follow-up interventions, or cohort strengths..."></textarea>
+                                  maxlength="2000"
+                                  placeholder="Add context, review priorities, or follow-up actions for this cohort..."></textarea>
+                        <div class="d-flex justify-content-between align-items-center mt-25">
+                            <small class="text-muted">Included directly in the email body above the KPI summary.</small>
+                            <small class="text-muted" id="share-note-counter">0 / 2000</small>
+                        </div>
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary font-weight-bold" id="btn-send-teacher-share">
-                        <i class="feather icon-send mr-25"></i> Send Report + PDF
-                    </button>
+
+                <div class="ent-modal-footer">
+                    <div class="ent-footer-meta" id="share-footer-status">
+                        <i data-lucide="paperclip" style="width: 14px; height: 14px;"></i>
+                        <span>PDF report will be attached automatically</span>
+                    </div>
+                    <div class="d-flex align-items-center" style="gap: 8px;">
+                        <button type="button" class="ent-btn-secondary" data-dismiss="modal">Cancel</button>
+                        <button type="submit" class="ent-btn-primary" id="btn-send-teacher-share">
+                            <i class="feather icon-send"></i>
+                            <span>Send Report + PDF</span>
+                        </button>
+                    </div>
                 </div>
             </form>
         </div>
@@ -1197,18 +2045,27 @@
 </div>
 
 <!-- Question Cohort Breakdown Modal -->
-<div class="modal fade" id="questionDetailModal" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" role="document">
-        <div class="modal-content" style="border-radius: 14px;">
-            <div class="modal-header bg-primary text-white" style="border-top-left-radius: 14px; border-top-right-radius: 14px;">
-                <h5 class="modal-title text-white font-weight-bold" id="qdetail-modal-title">Question Analytics</h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+<div class="modal fade" id="questionDetailModal" tabindex="-1" role="dialog" aria-labelledby="qdetail-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered ent-modal-dialog-md" role="document">
+        <div class="modal-content ent-modal-content">
+            <div class="ent-modal-header">
+                <div class="ent-modal-header-left">
+                    <div class="ent-modal-icon-badge">
+                        <i data-lucide="help-circle" style="width: 18px; height: 18px;"></i>
+                    </div>
+                    <div style="min-width: 0;">
+                        <h5 class="ent-modal-title" id="qdetail-modal-title">Question Analytics</h5>
+                        <p class="ent-modal-subtitle">Item-level cohort performance &amp; response distribution</p>
+                    </div>
+                </div>
+                <button type="button" class="ent-modal-close" data-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
-            <div class="modal-body" id="qdetail-modal-body"></div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Close</button>
+            <div class="ent-modal-body" id="qdetail-modal-body"></div>
+            <div class="ent-modal-footer">
+                <div class="ent-footer-meta">Cohort item breakdown</div>
+                <button type="button" class="ent-btn-secondary" data-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
@@ -1791,24 +2648,24 @@ document.addEventListener('DOMContentLoaded', function () {
                 <span class="badge badge-light-secondary">${escapeHtml(q.type_label)}</span>
                 <span class="badge badge-light-warning">${escapeHtml(q.difficulty)} &bull; ${escapeHtml(q.marks_max)} Marks</span>
             </div>
-            <div class="p-1 rounded bg-light border mb-2">
-                <div class="font-weight-bold text-dark">${escapeHtml(q.title)}</div>
+            <div class="ent-section-card mb-2">
+                <div class="font-weight-bold">${escapeHtml(q.title)}</div>
             </div>
             <div class="row text-center mb-2">
                 <div class="col-4">
-                    <div class="p-1 rounded border">
+                    <div class="ent-subpanel p-1">
                         <div class="font-small-2 text-muted">Success Rate</div>
                         <div class="h4 font-weight-bold mb-0">${q.success_rate}%</div>
                     </div>
                 </div>
                 <div class="col-4">
-                    <div class="p-1 rounded border">
+                    <div class="ent-subpanel p-1">
                         <div class="font-small-2 text-muted">Evaluated</div>
                         <div class="h4 font-weight-bold mb-0">${q.total_evaluated}</div>
                     </div>
                 </div>
                 <div class="col-4">
-                    <div class="p-1 rounded border">
+                    <div class="ent-subpanel p-1">
                         <div class="font-small-2 text-muted">Avg. Time</div>
                         <div class="h4 font-weight-bold mb-0">${escapeHtml(q.avg_time_short)}</div>
                     </div>
@@ -1845,17 +2702,141 @@ document.addEventListener('DOMContentLoaded', function () {
         window.print();
     });
 
-    // Compare Cohorts Modal
+    // ==================== ENTERPRISE COMPARE COHORTS MODAL ====================
     const compareCohortA = document.getElementById('compare-cohort-a');
     const compareCohortB = document.getElementById('compare-cohort-b');
     const compareResultsArea = document.getElementById('compare-results-area');
+    const compareModalSubtitle = document.getElementById('compare-modal-subtitle');
+    const compareFooterMeta = document.getElementById('compare-footer-meta');
+    const btnSwitchToCohortB = document.getElementById('btn-switch-to-cohort-b');
+    let compareChartInstance = null;
+    let lastComparePayload = null;
+
+    function destroyCompareChart() {
+        if (compareChartInstance) {
+            try { compareChartInstance.destroy(); } catch (e) {}
+            compareChartInstance = null;
+        }
+    }
+
+    function renderTierStackHtml(tiers) {
+        if (!tiers || tiers.length === 0) return '';
+        const segs = tiers.map(t => `<div style="width:${t.percentage}%; background:${escapeHtml(t.color)};" title="${escapeHtml(t.label)}: ${t.percentage}% (${t.count})"></div>`).join('');
+        return `
+            <div class="ent-tier-bar" title="Performance Tiers">${segs}</div>
+            <div class="d-flex flex-wrap justify-content-between mt-50" style="gap: 4px; font-size: 0.69rem; color: #64748b;">
+                ${tiers.map(t => `<span><span class="coh-legend-dot d-inline-block mr-25" style="width:7px;height:7px;background:${escapeHtml(t.color)};"></span>${escapeHtml(t.label.split(' ')[0])} ${t.percentage}%</span>`).join('')}
+            </div>
+        `;
+    }
+
+    function renderTopicComparisonHtml(cohortA, cohortB) {
+        const topicsA = cohortA.topic_mastery_distribution || [];
+        const topicsB = cohortB.topic_mastery_distribution || [];
+        const mapA = new Map(topicsA.map(t => [t.label, t]));
+        const mapB = new Map(topicsB.map(t => [t.label, t]));
+        const labels = Array.from(new Set([...topicsA.map(t => t.label), ...topicsB.map(t => t.label)])).slice(0, 5);
+
+        if (labels.length === 0) {
+            return '<div class="text-muted font-small-2 py-2">No topic-level mastery data available to compare.</div>';
+        }
+
+        return labels.map(lbl => {
+            const aPct = mapA.has(lbl) ? mapA.get(lbl).mastery_pct : 0;
+            const bPct = mapB.has(lbl) ? mapB.get(lbl).mastery_pct : 0;
+            const diff = Math.round((aPct - bPct) * 10) / 10;
+            const diffStr = diff > 0 ? `+${diff}%` : (diff < 0 ? `${diff}%` : '0%');
+            const diffCls = diff > 0 ? 'text-success' : (diff < 0 ? 'text-danger' : 'text-muted');
+            return `
+                <div class="ent-topic-cmp-row">
+                    <div class="ent-topic-cmp-head">
+                        <span class="text-truncate" style="max-width: 65%;" title="${escapeHtml(lbl)}">${escapeHtml(lbl)}</span>
+                        <span>
+                            <strong style="color:#2563eb;">${aPct}%</strong> vs <strong style="color:#8b5cf6;">${bPct}%</strong>
+                            <span class="ml-25 font-weight-bold ${diffCls}">(${diffStr})</span>
+                        </span>
+                    </div>
+                    <div class="ent-topic-bars">
+                        <div class="ent-topic-track"><div style="height:100%;width:${aPct}%;background:#2563eb;border-radius:999px;"></div></div>
+                        <div class="ent-topic-track"><div style="height:100%;width:${bPct}%;background:#8b5cf6;border-radius:999px;"></div></div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function renderCompareBarChart(payload) {
+        destroyCompareChart();
+        const el = document.getElementById('compare-benchmark-chart');
+        if (!el || typeof ApexCharts === 'undefined' || !payload) return;
+
+        const { cohort_a, cohort_b } = payload;
+        const dark = isDarkTheme();
+        compareChartInstance = new ApexCharts(el, {
+            chart: { type: 'bar', height: 215, toolbar: { show: false }, parentHeightOffset: 0 },
+            series: [
+                {
+                    name: cohort_a.cohort.name,
+                    data: [
+                        Number(cohort_a.kpis.avg_percentage_num ?? cohort_a.kpis.avg_percentage ?? 0),
+                        Number(cohort_a.kpis.pass_rate_num ?? cohort_a.kpis.pass_rate ?? 0),
+                        Number(cohort_a.kpis.completion_rate_num ?? cohort_a.kpis.completion_rate ?? 0),
+                    ],
+                },
+                {
+                    name: cohort_b.cohort.name,
+                    data: [
+                        Number(cohort_b.kpis.avg_percentage_num ?? cohort_b.kpis.avg_percentage ?? 0),
+                        Number(cohort_b.kpis.pass_rate_num ?? cohort_b.kpis.pass_rate ?? 0),
+                        Number(cohort_b.kpis.completion_rate_num ?? cohort_b.kpis.completion_rate ?? 0),
+                    ],
+                },
+            ],
+            colors: ['#2563eb', '#8b5cf6'],
+            plotOptions: { bar: { horizontal: false, columnWidth: '48%', borderRadius: 5 } },
+            dataLabels: { enabled: false },
+            stroke: { show: true, width: 2, colors: ['transparent'] },
+            xaxis: {
+                categories: ['Avg. Score %', 'Pass Rate %', 'Completion %'],
+                labels: { style: { colors: dark ? '#94a3b8' : '#475569', fontSize: '11px', fontWeight: 600 } },
+            },
+            yaxis: {
+                min: 0,
+                max: 100,
+                tickAmount: 4,
+                labels: {
+                    formatter: v => `${Math.round(v)}%`,
+                    style: { colors: dark ? '#94a3b8' : '#64748b', fontSize: '11px' },
+                },
+            },
+            grid: { borderColor: dark ? 'rgba(148,163,184,0.14)' : '#e2e8f0' },
+            legend: { position: 'top', horizontalAlign: 'left', labels: { colors: dark ? '#e2e8f0' : '#334155' } },
+            tooltip: { theme: dark ? 'dark' : 'light', y: { formatter: v => `${v}%` } },
+        });
+        compareChartInstance.render();
+    }
+
+    function deltaBadgeHtml(val, text, invertGood = false) {
+        if (val === 0) return `<span class="ent-delta-pill flat">&mdash; ${escapeHtml(text)}</span>`;
+        const isGood = invertGood ? val < 0 : val > 0;
+        const cls = isGood ? 'up' : 'down';
+        const arrow = val > 0 ? '&#9650;' : '&#9660;';
+        return `<span class="ent-delta-pill ${cls}">${arrow} ${escapeHtml(text)}</span>`;
+    }
 
     async function runCompareCohorts() {
         const paperId = state.report?.paper?.id;
         const subjectId = state.filters?.subject_id || 'all';
         if (!paperId || !compareCohortA.value || !compareCohortB.value) return;
 
-        compareResultsArea.innerHTML = '<div class="text-center py-3 text-muted">Comparing cohorts...</div>';
+        compareResultsArea.innerHTML = `
+            <div class="text-center py-4 text-muted">
+                <div class="spinner-border spinner-border-sm text-primary mr-50" role="status"></div>
+                <span>Running cohort benchmark analysis...</span>
+            </div>
+        `;
+        destroyCompareChart();
+
         try {
             const res = await axios.get(ROUTES.compare, {
                 params: {
@@ -1865,87 +2846,413 @@ document.addEventListener('DOMContentLoaded', function () {
                     cohort_b: compareCohortB.value,
                 },
             });
+            lastComparePayload = res.data;
             const { cohort_a, cohort_b, deltas, paper } = res.data;
-            const deltaClass = (val) => val > 0 ? 'text-success font-weight-bold' : (val < 0 ? 'text-danger font-weight-bold' : 'text-muted');
+
+            compareModalSubtitle.textContent = `${paper.title} • ${paper.subject_label}`;
+            compareFooterMeta.innerHTML = `<i data-lucide="layers" style="width:14px;height:14px;"></i><span>Comparing ${escapeHtml(cohort_a.cohort.name)} vs ${escapeHtml(cohort_b.cohort.name)}</span>`;
+
+            if (String(compareCohortB.value) !== String(state.filters?.cohort_id || '')) {
+                btnSwitchToCohortB.classList.remove('d-none');
+                btnSwitchToCohortB.textContent = `Open ${cohort_b.cohort.name} Report`;
+            } else {
+                btnSwitchToCohortB.classList.add('d-none');
+            }
+
+            let insightHtml = '';
+            if (!cohort_a.kpis.has_completed || !cohort_b.kpis.has_completed) {
+                insightHtml = `<span><strong>Benchmark Notice:</strong> One or both selected cohorts have no completed submissions yet for this assessment.</span>`;
+            } else if (Math.abs(deltas.avg_pct_diff) < 0.1) {
+                insightHtml = `<span><strong>Balanced Performance:</strong> <strong>${escapeHtml(cohort_a.cohort.name)}</strong> and <strong>${escapeHtml(cohort_b.cohort.name)}</strong> achieved virtually identical average scores (${escapeHtml(cohort_a.kpis.avg_percentage)}%).</span>`;
+            } else {
+                const leader = deltas.avg_pct_diff > 0 ? cohort_a.cohort.name : cohort_b.cohort.name;
+                const follower = deltas.avg_pct_diff > 0 ? cohort_b.cohort.name : cohort_a.cohort.name;
+                const leadBy = Math.abs(deltas.avg_pct_diff).toFixed(1);
+                insightHtml = `<span><strong>Executive Insight:</strong> <strong>${escapeHtml(leader)}</strong> leads <strong>${escapeHtml(follower)}</strong> by <strong>+${leadBy}%</strong> average score on <em>${escapeHtml(paper.title)}</em>.</span>`;
+            }
+
             compareResultsArea.innerHTML = `
-                <div class="alert alert-light border py-75 px-1 mb-2">
-                    <strong>Assessment:</strong> ${escapeHtml(paper.title)} (${escapeHtml(paper.subject_label)})
+                <div class="ent-insight-banner">
+                    ${insightHtml}
+                    <span class="badge badge-light-primary">${escapeHtml(paper.subject_label)}</span>
                 </div>
-                <div class="table-responsive">
-                    <table class="table table-bordered mb-0">
-                        <thead class="thead-light">
-                            <tr>
-                                <th>Metric</th>
-                                <th>${escapeHtml(cohort_a.cohort.name)}</th>
-                                <th>${escapeHtml(cohort_b.cohort.name)}</th>
-                                <th>Difference (A - B)</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td class="font-weight-bold">Average Score</td>
-                                <td>${escapeHtml(cohort_a.kpis.avg_score)} / ${escapeHtml(cohort_a.kpis.max_score)} (${escapeHtml(cohort_a.kpis.avg_percentage)}%)</td>
-                                <td>${escapeHtml(cohort_b.kpis.avg_score)} / ${escapeHtml(cohort_b.kpis.max_score)} (${escapeHtml(cohort_b.kpis.avg_percentage)}%)</td>
-                                <td class="${deltaClass(deltas.avg_pct_diff)}">${escapeHtml(deltas.avg_pct_text)}</td>
-                            </tr>
-                            <tr>
-                                <td class="font-weight-bold">Pass Rate</td>
-                                <td>${escapeHtml(cohort_a.kpis.pass_rate)}% (${cohort_a.kpis.passed_count}/${cohort_a.kpis.completed_count})</td>
-                                <td>${escapeHtml(cohort_b.kpis.pass_rate)}% (${cohort_b.kpis.passed_count}/${cohort_b.kpis.completed_count})</td>
-                                <td class="${deltaClass(deltas.pass_rate_diff)}">${escapeHtml(deltas.pass_rate_text)}</td>
-                            </tr>
-                            <tr>
-                                <td class="font-weight-bold">Completion Rate</td>
-                                <td>${escapeHtml(cohort_a.kpis.completion_rate)}% (${cohort_a.kpis.completed_count}/${cohort_a.kpis.total_students})</td>
-                                <td>${escapeHtml(cohort_b.kpis.completion_rate)}% (${cohort_b.kpis.completed_count}/${cohort_b.kpis.total_students})</td>
-                                <td class="${deltaClass(deltas.completion_diff)}">${escapeHtml(deltas.completion_text)}</td>
-                            </tr>
-                            <tr>
-                                <td class="font-weight-bold">Highest / Lowest</td>
-                                <td>${escapeHtml(cohort_a.kpis.highest_score)} / ${escapeHtml(cohort_a.kpis.lowest_score)} Marks</td>
-                                <td>${escapeHtml(cohort_b.kpis.highest_score)} / ${escapeHtml(cohort_b.kpis.lowest_score)} Marks</td>
-                                <td class="text-muted">—</td>
-                            </tr>
-                            <tr>
-                                <td class="font-weight-bold">Avg. Time Taken</td>
-                                <td>${escapeHtml(cohort_a.kpis.avg_time_short)}</td>
-                                <td>${escapeHtml(cohort_b.kpis.avg_time_short)}</td>
-                                <td>${escapeHtml(deltas.time_diff_formatted)}</td>
-                            </tr>
-                        </tbody>
-                    </table>
+
+                <div class="ent-compare-snapshots">
+                    <div class="ent-snap-card cohort-a">
+                        <div class="ent-snap-head">
+                            <span class="ent-snap-badge a">Cohort A</span>
+                            <span class="font-small-2 text-muted font-weight-bold">${cohort_a.kpis.completed_count} / ${cohort_a.kpis.total_students} Completed</span>
+                        </div>
+                        <div class="ent-snap-name">${escapeHtml(cohort_a.cohort.name)}</div>
+                        <div class="ent-snap-stats">
+                            <div>
+                                <div class="ent-snap-stat-val">${escapeHtml(cohort_a.kpis.avg_percentage)}%</div>
+                                <div class="ent-snap-stat-lbl">Avg (${escapeHtml(cohort_a.kpis.avg_score)}/${escapeHtml(cohort_a.kpis.max_score)})</div>
+                            </div>
+                            <div>
+                                <div class="ent-snap-stat-val">${escapeHtml(cohort_a.kpis.pass_rate)}%</div>
+                                <div class="ent-snap-stat-lbl">Pass Rate</div>
+                            </div>
+                            <div>
+                                <div class="ent-snap-stat-val">${escapeHtml(cohort_a.kpis.avg_time_short)}</div>
+                                <div class="ent-snap-stat-lbl">Avg Time</div>
+                            </div>
+                        </div>
+                        ${renderTierStackHtml(cohort_a.performance_tier_breakdown?.tiers || [])}
+                    </div>
+
+                    <div class="ent-snap-card cohort-b">
+                        <div class="ent-snap-head">
+                            <span class="ent-snap-badge b">Cohort B</span>
+                            <span class="font-small-2 text-muted font-weight-bold">${cohort_b.kpis.completed_count} / ${cohort_b.kpis.total_students} Completed</span>
+                        </div>
+                        <div class="ent-snap-name">${escapeHtml(cohort_b.cohort.name)}</div>
+                        <div class="ent-snap-stats">
+                            <div>
+                                <div class="ent-snap-stat-val">${escapeHtml(cohort_b.kpis.avg_percentage)}%</div>
+                                <div class="ent-snap-stat-lbl">Avg (${escapeHtml(cohort_b.kpis.avg_score)}/${escapeHtml(cohort_b.kpis.max_score)})</div>
+                            </div>
+                            <div>
+                                <div class="ent-snap-stat-val">${escapeHtml(cohort_b.kpis.pass_rate)}%</div>
+                                <div class="ent-snap-stat-lbl">Pass Rate</div>
+                            </div>
+                            <div>
+                                <div class="ent-snap-stat-val">${escapeHtml(cohort_b.kpis.avg_time_short)}</div>
+                                <div class="ent-snap-stat-lbl">Avg Time</div>
+                            </div>
+                        </div>
+                        ${renderTierStackHtml(cohort_b.performance_tier_breakdown?.tiers || [])}
+                    </div>
+                </div>
+
+                <div class="ent-compare-viz-grid">
+                    <div class="ent-subpanel">
+                        <h6 class="ent-subpanel-title">Core KPI Benchmark (%)</h6>
+                        <div id="compare-benchmark-chart" style="min-height: 215px;"></div>
+                    </div>
+                    <div class="ent-subpanel">
+                        <h6 class="ent-subpanel-title">Topic Mastery Comparison</h6>
+                        ${renderTopicComparisonHtml(cohort_a, cohort_b)}
+                    </div>
+                </div>
+
+                <div class="ent-subpanel p-0 overflow-hidden">
+                    <div class="table-responsive">
+                        <table class="table ent-cmp-table">
+                            <thead>
+                                <tr>
+                                    <th>Performance Metric</th>
+                                    <th>${escapeHtml(cohort_a.cohort.name)}</th>
+                                    <th>${escapeHtml(cohort_b.cohort.name)}</th>
+                                    <th class="text-right">Delta (A - B)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="font-weight-bold">Average Score</td>
+                                    <td>${escapeHtml(cohort_a.kpis.avg_score)} / ${escapeHtml(cohort_a.kpis.max_score)} (${escapeHtml(cohort_a.kpis.avg_percentage)}%)</td>
+                                    <td>${escapeHtml(cohort_b.kpis.avg_score)} / ${escapeHtml(cohort_b.kpis.max_score)} (${escapeHtml(cohort_b.kpis.avg_percentage)}%)</td>
+                                    <td class="text-right">${deltaBadgeHtml(deltas.avg_pct_diff, deltas.avg_pct_text)}</td>
+                                </tr>
+                                <tr>
+                                    <td class="font-weight-bold">Pass Rate</td>
+                                    <td>${escapeHtml(cohort_a.kpis.pass_rate)}% (${cohort_a.kpis.passed_count}/${cohort_a.kpis.completed_count})</td>
+                                    <td>${escapeHtml(cohort_b.kpis.pass_rate)}% (${cohort_b.kpis.passed_count}/${cohort_b.kpis.completed_count})</td>
+                                    <td class="text-right">${deltaBadgeHtml(deltas.pass_rate_diff, deltas.pass_rate_text)}</td>
+                                </tr>
+                                <tr>
+                                    <td class="font-weight-bold">Completion Rate</td>
+                                    <td>${escapeHtml(cohort_a.kpis.completion_rate)}% (${cohort_a.kpis.completed_count}/${cohort_a.kpis.total_students})</td>
+                                    <td>${escapeHtml(cohort_b.kpis.completion_rate)}% (${cohort_b.kpis.completed_count}/${cohort_b.kpis.total_students})</td>
+                                    <td class="text-right">${deltaBadgeHtml(deltas.completion_diff, deltas.completion_text)}</td>
+                                </tr>
+                                <tr>
+                                    <td class="font-weight-bold">Highest / Lowest Score</td>
+                                    <td>${escapeHtml(cohort_a.kpis.highest_score)} / ${escapeHtml(cohort_a.kpis.lowest_score)} Marks</td>
+                                    <td>${escapeHtml(cohort_b.kpis.highest_score)} / ${escapeHtml(cohort_b.kpis.lowest_score)} Marks</td>
+                                    <td class="text-right"><span class="ent-delta-pill flat">&mdash;</span></td>
+                                </tr>
+                                <tr>
+                                    <td class="font-weight-bold">Top Performer</td>
+                                    <td>${escapeHtml(cohort_a.kpis.highest_student_name)}</td>
+                                    <td>${escapeHtml(cohort_b.kpis.highest_student_name)}</td>
+                                    <td class="text-right"><span class="ent-delta-pill flat">&mdash;</span></td>
+                                </tr>
+                                <tr>
+                                    <td class="font-weight-bold">Needs Review (&lt;50%)</td>
+                                    <td>${cohort_a.kpis.failed_count} ${cohort_a.kpis.failed_count === 1 ? 'student' : 'students'}</td>
+                                    <td>${cohort_b.kpis.failed_count} ${cohort_b.kpis.failed_count === 1 ? 'student' : 'students'}</td>
+                                    <td class="text-right">${deltaBadgeHtml(cohort_a.kpis.failed_count - cohort_b.kpis.failed_count, (cohort_a.kpis.failed_count - cohort_b.kpis.failed_count > 0 ? '+' : '') + (cohort_a.kpis.failed_count - cohort_b.kpis.failed_count), true)}</td>
+                                </tr>
+                                <tr>
+                                    <td class="font-weight-bold">Avg. Time Taken</td>
+                                    <td>${escapeHtml(cohort_a.kpis.avg_time_short)}</td>
+                                    <td>${escapeHtml(cohort_b.kpis.avg_time_short)}</td>
+                                    <td class="text-right">${deltaBadgeHtml(deltas.time_diff_seconds, deltas.time_diff_formatted, true)}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             `;
+
+            if ($('#compareCohortsModal').hasClass('show')) {
+                renderCompareBarChart(lastComparePayload);
+            }
+            if (typeof lucide !== 'undefined') lucide.createIcons();
         } catch (err) {
-            compareResultsArea.innerHTML = '<div class="alert alert-danger mb-0">Unable to load cohort comparison.</div>';
+            compareResultsArea.innerHTML = '<div class="alert alert-danger mb-0">Unable to load cohort comparison. Please try again.</div>';
         }
     }
+
+    $('#compareCohortsModal').on('shown.bs.modal', function () {
+        if (lastComparePayload) {
+            renderCompareBarChart(lastComparePayload);
+        }
+    }).on('hidden.bs.modal', function () {
+        destroyCompareChart();
+    });
 
     btnCompareCohorts.addEventListener('click', function () {
         const cohorts = state.cohorts || [];
         const currentId = String(state.filters?.cohort_id || '');
         const secondCohort = cohorts.find(c => String(c.id) !== currentId) || cohorts[0];
 
+        lastComparePayload = null;
         populateCohortDropdown(compareCohortA, cohorts, currentId);
         populateCohortDropdown(compareCohortB, cohorts, secondCohort ? String(secondCohort.id) : currentId);
         $('#compareCohortsModal').modal('show');
         runCompareCohorts();
     });
 
+    compareCohortA.addEventListener('change', runCompareCohorts);
+    compareCohortB.addEventListener('change', runCompareCohorts);
     document.getElementById('btn-run-compare').addEventListener('click', runCompareCohorts);
+    document.getElementById('btn-swap-cohorts').addEventListener('click', function () {
+        const aVal = compareCohortA.value;
+        compareCohortA.value = compareCohortB.value;
+        compareCohortB.value = aVal;
+        runCompareCohorts();
+    });
 
-    // Share with Teachers Modal
+    btnSwitchToCohortB.addEventListener('click', function () {
+        const targetId = compareCohortB.value;
+        if (!targetId) return;
+        $('#compareCohortsModal').modal('hide');
+        fetchCohortReport({ cohort_id: targetId, paper_id: state.report?.paper?.id || '', subject_id: state.filters?.subject_id || 'all' });
+    });
+
+    // ==================== ENTERPRISE SHARE WITH TEACHERS MODAL ====================
+    const shareRecipientsPills = document.getElementById('share-recipients-pills');
+    const shareRecipientCountBadge = document.getElementById('share-recipient-count-badge');
+    const shareFooterStatus = document.getElementById('share-footer-status');
+    const shareExtraInput = document.getElementById('share-extra-emails');
+    const shareEmailError = document.getElementById('share-email-error');
+    const shareNoteInput = document.getElementById('share-custom-note');
+    const shareNoteCounter = document.getElementById('share-note-counter');
+    const shareTeacherSearch = document.getElementById('share-teacher-search');
+    const extraEmailSet = new Set();
+
+    function isValidEmail(email) {
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    }
+
+    function syncShareRecipientsUI() {
+        const pills = [];
+        document.querySelectorAll('.share-teacher-cb').forEach(cb => {
+            const card = cb.closest('.ent-staff-card');
+            if (card) card.classList.toggle('is-selected', cb.checked);
+            if (cb.checked) {
+                pills.push({
+                    type: 'staff',
+                    value: cb.value,
+                    label: cb.dataset.name || cb.value,
+                    initials: cb.dataset.initials || 'TR',
+                });
+            }
+        });
+
+        extraEmailSet.forEach(email => {
+            pills.push({
+                type: 'extra',
+                value: email,
+                label: email,
+                initials: email.slice(0, 2).toUpperCase(),
+            });
+        });
+
+        const count = pills.length;
+        shareRecipientCountBadge.textContent = `${count} selected`;
+
+        if (count === 0) {
+            shareRecipientsPills.innerHTML = '<span class="text-muted font-small-2">No recipients selected yet — choose staff below or add external emails.</span>';
+            shareFooterStatus.innerHTML = '<i data-lucide="paperclip" style="width:14px;height:14px;"></i><span>PDF report will be attached automatically</span>';
+        } else {
+            shareRecipientsPills.innerHTML = pills.map(p => `
+                <span class="ent-recipient-pill">
+                    <span class="ent-pill-avatar">${escapeHtml(p.initials)}</span>
+                    <span>${escapeHtml(p.label)}</span>
+                    <button type="button"
+                            class="ent-pill-remove"
+                            data-type="${p.type}"
+                            data-value="${escapeHtml(p.value)}"
+                            aria-label="Remove ${escapeHtml(p.label)}">&times;</button>
+                </span>
+            `).join('');
+            shareFooterStatus.innerHTML = `<i data-lucide="check-circle-2" class="text-success" style="width:14px;height:14px;"></i><span>Ready to send to <strong>${count}</strong> ${count === 1 ? 'recipient' : 'recipients'} + PDF</span>`;
+        }
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function commitExtraEmailsFromInput(showErrors = true) {
+        const raw = shareExtraInput.value.trim();
+        if (!raw) {
+            shareEmailError.classList.add('d-none');
+            return true;
+        }
+        const parts = raw.split(/[\s,;]+/).map(s => s.trim()).filter(Boolean);
+        const invalid = [];
+        parts.forEach(addr => {
+            if (isValidEmail(addr)) {
+                extraEmailSet.add(addr.toLowerCase());
+            } else {
+                invalid.push(addr);
+            }
+        });
+
+        if (invalid.length > 0 && showErrors) {
+            shareEmailError.textContent = `Invalid email format: ${invalid.join(', ')}`;
+            shareEmailError.classList.remove('d-none');
+            shareExtraInput.value = invalid.join(', ');
+            syncShareRecipientsUI();
+            return false;
+        }
+
+        shareEmailError.classList.add('d-none');
+        shareExtraInput.value = '';
+        syncShareRecipientsUI();
+        return true;
+    }
+
+    document.querySelectorAll('.share-teacher-cb').forEach(cb => {
+        cb.addEventListener('change', syncShareRecipientsUI);
+    });
+
+    shareRecipientsPills.addEventListener('click', function (e) {
+        const rm = e.target.closest('.ent-pill-remove');
+        if (!rm) return;
+        const type = rm.dataset.type;
+        const val = rm.dataset.value;
+        if (type === 'staff') {
+            document.querySelectorAll('.share-teacher-cb').forEach(cb => {
+                if (cb.value === val) cb.checked = false;
+            });
+        } else {
+            extraEmailSet.delete(val);
+        }
+        syncShareRecipientsUI();
+    });
+
+    if (shareTeacherSearch) {
+        shareTeacherSearch.addEventListener('input', function () {
+            const q = this.value.trim().toLowerCase();
+            document.querySelectorAll('#share-staff-directory .ent-staff-card').forEach(card => {
+                const match = !q || (card.dataset.search || '').includes(q);
+                card.style.display = match ? '' : 'none';
+            });
+        });
+    }
+
+    const btnSelectAllTeachers = document.getElementById('btn-select-all-teachers');
+    const btnClearTeachers = document.getElementById('btn-clear-teachers');
+    if (btnSelectAllTeachers) {
+        btnSelectAllTeachers.addEventListener('click', function () {
+            document.querySelectorAll('#share-staff-directory .ent-staff-card').forEach(card => {
+                if (card.style.display !== 'none') {
+                    const cb = card.querySelector('.share-teacher-cb');
+                    if (cb) cb.checked = true;
+                }
+            });
+            syncShareRecipientsUI();
+        });
+    }
+    if (btnClearTeachers) {
+        btnClearTeachers.addEventListener('click', function () {
+            document.querySelectorAll('.share-teacher-cb').forEach(cb => { cb.checked = false; });
+            extraEmailSet.clear();
+            shareExtraInput.value = '';
+            shareEmailError.classList.add('d-none');
+            syncShareRecipientsUI();
+        });
+    }
+
+    document.getElementById('btn-add-extra-email').addEventListener('click', () => commitExtraEmailsFromInput(true));
+    shareExtraInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ',') {
+            e.preventDefault();
+            commitExtraEmailsFromInput(true);
+        }
+    });
+
+    shareNoteInput.addEventListener('input', function () {
+        shareNoteCounter.textContent = `${this.value.length} / 2000`;
+    });
+
+    document.querySelectorAll('.ent-template-chip').forEach(chip => {
+        chip.addEventListener('click', function () {
+            if (!state.report) return;
+            const { cohort, paper, kpis, question_analysis } = state.report;
+            const weakQs = (question_analysis || []).filter(q => q.status_tier !== 'good').slice(0, 3);
+            const weakText = weakQs.length > 0
+                ? weakQs.map(q => `${q.q_label} (${q.topic_name}: ${q.success_rate}%)`).join(', ')
+                : 'lower-scoring topics';
+
+            let tpl = '';
+            if (this.dataset.template === 'weak') {
+                tpl = `Hi Team, please review the attached ${paper.title} Cohort Report for ${cohort.name}. Focus areas requiring targeted revision: ${weakText}.`;
+            } else if (this.dataset.template === 'highlights') {
+                tpl = `Hi Team, sharing the ${paper.title} results for ${cohort.name}: Cohort Average is ${kpis.avg_score}/${kpis.max_score} (${kpis.avg_percentage}%), Pass Rate is ${kpis.pass_rate}%, and Top Performer is ${kpis.highest_student_name}.`;
+            } else {
+                tpl = `Hi Team, ${kpis.failed_count} student(s) in ${cohort.name} scored below the ${kpis.pass_mark}-mark pass threshold on ${paper.title}. Let's schedule follow-up support sessions focusing on ${weakText}.`;
+            }
+            shareNoteInput.value = tpl;
+            shareNoteCounter.textContent = `${tpl.length} / 2000`;
+        });
+    });
+
     btnShareTeachers.addEventListener('click', function () {
         if (!state.report) return;
         const { cohort, paper, kpis } = state.report;
+        const safeCohort = (cohort.name || 'Cohort').replace(/[^A-Za-z0-9_-]/g, '_');
+        const safePaper = (paper.title || 'Report').replace(/[^A-Za-z0-9_-]/g, '_');
+
         document.getElementById('share-modal-summary').innerHTML = `
-            <div><strong>Cohort:</strong> ${escapeHtml(cohort.display_label)}</div>
-            <div><strong>Assessment:</strong> ${escapeHtml(paper.title)} (${escapeHtml(paper.subject_label)})</div>
-            <div><strong>Cohort Avg:</strong> ${escapeHtml(kpis.avg_score)} / ${escapeHtml(kpis.max_score)} (${escapeHtml(kpis.avg_percentage)}%) &bull; <strong>Pass Rate:</strong> ${escapeHtml(kpis.pass_rate)}%</div>
+            <div style="min-width: 0;">
+                <div class="font-weight-bold mb-25" style="font-size:0.9rem;">${escapeHtml(cohort.display_label)} &bull; ${escapeHtml(paper.title)}</div>
+                <div class="d-flex flex-wrap align-items-center font-small-2 text-muted" style="gap: 10px;">
+                    <span>Subject: <strong>${escapeHtml(paper.subject_label)}</strong></span>
+                    <span>Avg: <strong>${escapeHtml(kpis.avg_percentage)}%</strong></span>
+                    <span>Pass Rate: <strong>${escapeHtml(kpis.pass_rate)}%</strong></span>
+                    <span>Completion: <strong>${escapeHtml(kpis.completion_rate)}%</strong></span>
+                </div>
+            </div>
+            <div class="ent-attach-chip">
+                <i data-lucide="file-text" style="width:14px;height:14px;"></i>
+                <span>Cohort_Report_${escapeHtml(safeCohort)}_${escapeHtml(safePaper)}.pdf</span>
+            </div>
         `;
+
         document.querySelectorAll('.share-teacher-cb').forEach(cb => { cb.checked = false; });
-        document.getElementById('share-extra-emails').value = '';
-        document.getElementById('share-custom-note').value = '';
+        extraEmailSet.clear();
+        if (shareTeacherSearch) {
+            shareTeacherSearch.value = '';
+            document.querySelectorAll('#share-staff-directory .ent-staff-card').forEach(c => { c.style.display = ''; });
+        }
+        shareExtraInput.value = '';
+        shareEmailError.classList.add('d-none');
+        shareNoteInput.value = '';
+        shareNoteCounter.textContent = '0 / 2000';
+        syncShareRecipientsUI();
         $('#shareTeachersModal').modal('show');
     });
 
@@ -1956,12 +3263,22 @@ document.addEventListener('DOMContentLoaded', function () {
         const subjectId = state.filters?.subject_id || 'all';
         if (!paperId) return;
 
+        if (!commitExtraEmailsFromInput(true)) {
+            return;
+        }
+
         const selectedTeacherEmails = Array.from(document.querySelectorAll('.share-teacher-cb:checked')).map(cb => cb.value);
-        const extraEmails = document.getElementById('share-extra-emails').value.trim();
+        const extraEmails = Array.from(extraEmailSet).join(', ');
+
+        if (selectedTeacherEmails.length === 0 && extraEmails === '') {
+            shareEmailError.textContent = 'Please select at least one staff member or enter a valid email address.';
+            shareEmailError.classList.remove('d-none');
+            return;
+        }
 
         const btn = document.getElementById('btn-send-teacher-share');
         btn.disabled = true;
-        btn.innerHTML = '<i class="feather icon-loader mr-25"></i> Sending...';
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm mr-50" role="status"></span><span>Sending Report...</span>';
 
         try {
             const res = await axios.post(ROUTES.shareTeachers, {
@@ -1970,7 +3287,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 subject_id: subjectId,
                 teacher_emails: selectedTeacherEmails,
                 email: extraEmails,
-                custom_note: document.getElementById('share-custom-note').value.trim(),
+                custom_note: shareNoteInput.value.trim(),
             });
             $('#shareTeachersModal').modal('hide');
             Swal.fire({
@@ -1990,7 +3307,7 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         } finally {
             btn.disabled = false;
-            btn.innerHTML = '<i class="feather icon-send mr-25"></i> Send Report + PDF';
+            btn.innerHTML = '<i class="feather icon-send"></i><span>Send Report + PDF</span>';
         }
     });
 
