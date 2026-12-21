@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\ParentController as AdminParentController;
 
 use App\Http\Controllers\Admin\QuestionController as AdminQuestionController;
 use App\Http\Controllers\Admin\PaperController as AdminPaperController;
+use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\HomeController as AdminHomeController;
 use App\Http\Controllers\Tutor\HomeController as TutorHomeController;
 use App\Http\Controllers\Student\HomeController as StudentHomeController;
@@ -277,6 +278,14 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
     Route::get('admin/courses/{course}/media', [\App\Http\Controllers\Admin\CourseController::class, 'manageMedia'])->name('admin.courses.media');
     Route::post('admin/courses/{course}/media/add', [\App\Http\Controllers\Admin\CourseController::class, 'addMedia'])->name('admin.courses.media.add');
     Route::delete('admin/courses/{course}/media/remove/{media_file}', [\App\Http\Controllers\Admin\CourseController::class, 'removeMedia'])->name('admin.courses.media.remove');
+
+    // Reports ("Create a Report" — Individual Student Report)
+    Route::get('admin/reports', [AdminReportController::class, 'index'])->name('admin.reports.index');
+    Route::get('admin/reports/data', [AdminReportController::class, 'fetchData'])->name('admin.reports.data');
+    Route::post('admin/reports/regrade', [AdminReportController::class, 'regrade'])->name('admin.reports.regrade');
+    Route::post('admin/reports/attempts/{attempt}/grade-question', [AdminReportController::class, 'gradeQuestion'])->name('admin.reports.grade-question');
+    Route::get('admin/reports/export-pdf', [AdminReportController::class, 'exportPdf'])->name('admin.reports.export-pdf');
+    Route::post('admin/reports/email-parents', [AdminReportController::class, 'emailParents'])->name('admin.reports.email-parents');
 });
 
 // Student

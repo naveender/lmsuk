@@ -209,8 +209,8 @@
             </li>
 
             <!-- Create a Report -->
-            <li class="menu-item-wrapper" data-title="Create a Report">
-                <a href="{{ route('admin.dashboard') }}" class="menu-link">
+            <li class="menu-item-wrapper {{ request()->routeIs('admin.reports.*') ? 'active' : '' }}" data-title="Create a Report">
+                <a href="{{ route('admin.reports.index') }}" class="menu-link">
                     <i data-lucide="bar-chart-2"></i>
                     <span class="menu-text">Create a Report</span>
                 </a>
