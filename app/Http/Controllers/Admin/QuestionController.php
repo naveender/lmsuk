@@ -546,7 +546,10 @@ class QuestionController extends Controller
     public function showImportForm()
     {
         $subjects = Subject::where('is_active', true)->orderBy('title')->get();
-        return view('admin.questions.import', compact('subjects'));
+        $questionTypes = Question::TYPES;
+        $difficulties = Question::DIFFICULTIES;
+
+        return view('admin.questions.import', compact('subjects', 'questionTypes', 'difficulties'));
     }
 
     /**
@@ -698,7 +701,7 @@ class QuestionController extends Controller
     }
 
     /**
-     * Upload and parse the import file to count rows.
+     * Upload and parse the import file to count rows and build editable preview payload.
      */
     public function parseImportFile(Request $request)
     {
@@ -708,7 +711,7 @@ class QuestionController extends Controller
 
         $file = $request->file('file');
         $extension = strtolower($file->getClientOriginalExtension());
-        
+
         // Generate unique token
         $token = \Illuminate\Support\Str::random(32);
         $tempDir = storage_path('app/temp_imports');
@@ -722,26 +725,31 @@ class QuestionController extends Controller
                 $tempDocxPath = $tempDir . '/import_' . $token . '.docx';
                 $file->move($tempDir, 'import_' . $token . '.docx');
 
-                $questions = \App\Services\DocxQuestionParser::parse($tempDocxPath);
+                $rawQuestions = \App\Services\DocxQuestionParser::parse($tempDocxPath);
 
                 if (file_exists($tempDocxPath)) {
                     unlink($tempDocxPath);
                 }
+
+                $normalizedQuestions = \App\Services\QuestionImportService::normalizeDocxQuestions($rawQuestions);
 
                 $tempJsonPath = $tempDir . '/import_' . $token . '.json';
                 $jsonData = [
                     'subject_id'  => $request->input('subject_id'),
                     'topic_id'    => $request->input('topic_id'),
                     'subtopic_id' => $request->input('subtopic_id'),
-                    'questions'   => $questions
+                    'questions'   => $normalizedQuestions,
                 ];
                 file_put_contents($tempJsonPath, json_encode($jsonData));
 
                 return response()->json([
-                    'success' => true,
-                    'import_token' => $token,
-                    'total_rows' => count($questions),
-                    'headers' => ['docx'],
+                    'success'          => true,
+                    'import_token'     => $token,
+                    'source_format'    => 'docx',
+                    'total_rows'       => count($normalizedQuestions),
+                    'headers'          => ['docx'],
+                    'questions'        => $normalizedQuestions,
+                    'storage_base_url' => asset('storage') . '/',
                 ]);
             } catch (\Exception $e) {
                 \Illuminate\Support\Facades\Log::error('DOCX question import parse failed', ['error' => $e->getMessage()]);
@@ -751,7 +759,7 @@ class QuestionController extends Controller
                 ], 422);
             }
         }
-        
+
         $tempPath = $tempDir . '/import_' . $token . '.csv';
         $file->move($tempDir, 'import_' . $token . '.csv');
 
@@ -764,27 +772,16 @@ class QuestionController extends Controller
         ];
         file_put_contents($metaPath, json_encode($metaData));
 
-        // Parse file to validate and count rows
-        $rowCount = 0;
-        $headers = [];
-        if (($handle = fopen($tempPath, 'r')) !== false) {
-            // Read headers
-            if (($data = fgetcsv($handle)) !== false) {
-                $headers = array_map('trim', $data);
-            }
-            // Count rows
-            while (fgetcsv($handle) !== false) {
-                $rowCount++;
-            }
-            fclose($handle);
-        }
+        // Parse file into unified preview structures and validate required columns
+        $parsed = \App\Services\QuestionImportService::parseCsvFile($tempPath);
+        $headers = $parsed['headers'];
 
         // Validate required headers
         $required = ['title', 'type'];
         $missing = [];
         $lowerHeaders = array_map('strtolower', $headers);
         foreach ($required as $req) {
-            if (!in_array($req, $lowerHeaders)) {
+            if (!in_array($req, $lowerHeaders, true)) {
                 $missing[] = $req;
             }
         }
@@ -803,10 +800,99 @@ class QuestionController extends Controller
         }
 
         return response()->json([
-            'success' => true,
+            'success'          => true,
+            'import_token'     => $token,
+            'source_format'    => 'csv',
+            'total_rows'       => $parsed['total_rows'],
+            'headers'          => $headers,
+            'questions'        => $parsed['questions'],
+            'storage_base_url' => asset('storage') . '/',
+        ]);
+    }
+
+    /**
+     * Save edited/reviewed preview questions into staged JSON before running chunked import.
+     */
+    public function stageImportPreview(Request $request)
+    {
+        $request->validate([
+            'import_token' => ['required', 'string', 'regex:/^[A-Za-z0-9]{16,64}$/'],
+            'subject_id'   => 'nullable|integer|exists:subjects,id',
+            'topic_id'     => 'nullable|integer|exists:topics,id',
+            'subtopic_id'  => 'nullable|integer|exists:topics,id',
+            'questions'    => 'required|array|min:1',
+        ]);
+
+        $token = $request->input('import_token');
+        $tempDir = storage_path('app/temp_imports');
+        $tempJsonPath = $tempDir . '/import_' . $token . '.json';
+        $tempCsvPath = $tempDir . '/import_' . $token . '.csv';
+
+        if (!file_exists($tempJsonPath) && !file_exists($tempCsvPath)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Import session expired or file not found.',
+            ], 400);
+        }
+
+        $stagedQuestions = \App\Services\QuestionImportService::sanitizeStagedQuestions(
+            $request->input('questions', [])
+        );
+
+        if (empty($stagedQuestions)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Please include at least one question before starting the import.',
+            ], 422);
+        }
+
+        $jsonData = [
+            'subject_id'  => $request->input('subject_id') ?: null,
+            'topic_id'    => $request->input('topic_id') ?: null,
+            'subtopic_id' => $request->input('subtopic_id') ?: null,
+            'questions'   => $stagedQuestions,
+        ];
+
+        file_put_contents($tempJsonPath, json_encode($jsonData));
+
+        return response()->json([
+            'success'      => true,
             'import_token' => $token,
-            'total_rows' => $rowCount,
-            'headers' => $headers,
+            'total_rows'   => count($stagedQuestions),
+        ]);
+    }
+
+    /**
+     * Upload an image during pre-import preview editing.
+     */
+    public function uploadImportImage(Request $request)
+    {
+        $request->validate([
+            'image'  => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:4096',
+            'target' => 'nullable|in:question,explanation,option',
+        ]);
+
+        $file = $request->file('image');
+        $bytes = @file_get_contents($file->getRealPath());
+        if (!is_string($bytes) || \App\Support\SecurityHelper::containsDangerousPayload($bytes)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'The uploaded image failed security inspection.',
+            ], 422);
+        }
+
+        $folder = match ($request->input('target', 'question')) {
+            'explanation' => 'questions/explanation',
+            'option'      => 'question_options',
+            default       => 'questions',
+        };
+
+        $path = $file->store($folder, 'public');
+
+        return response()->json([
+            'success' => true,
+            'path'    => $path,
+            'url'     => asset('storage/' . $path),
         ]);
     }
 
@@ -827,6 +913,7 @@ class QuestionController extends Controller
 
         $tempJsonPath = storage_path('app/temp_imports/import_' . $token . '.json');
         $tempCsvPath = storage_path('app/temp_imports/import_' . $token . '.csv');
+        $metaPath = storage_path('app/temp_imports/import_' . $token . '_meta.json');
 
         if (!file_exists($tempJsonPath) && !file_exists($tempCsvPath)) {
             return response()->json([
@@ -835,14 +922,16 @@ class QuestionController extends Controller
             ], 400);
         }
 
-        // Process DOCX / JSON questions
+        // Process DOCX / Staged JSON questions
         if (file_exists($tempJsonPath)) {
-            $jsonData = json_decode(file_get_contents($tempJsonPath), true);
+            $jsonData = json_decode(file_get_contents($tempJsonPath), true) ?: [];
             $questions = $jsonData['questions'] ?? [];
 
-            $globalSubjectId = $jsonData['subject_id'] ?? null;
-            $globalTopicId = $jsonData['topic_id'] ?? null;
-            $globalSubtopicId = $jsonData['subtopic_id'] ?? null;
+            $globalMeta = [
+                'subject_id'  => $jsonData['subject_id'] ?? null,
+                'topic_id'    => $jsonData['topic_id'] ?? null,
+                'subtopic_id' => $jsonData['subtopic_id'] ?? null,
+            ];
 
             $results = [
                 'processed' => 0,
@@ -855,79 +944,10 @@ class QuestionController extends Controller
             $chunk = array_slice($questions, $offset, $limit);
             $processedInChunk = 0;
 
-            foreach ($chunk as $index => $q) {
+            foreach ($chunk as $q) {
                 $processedInChunk++;
-                $rowNumber = $offset + $processedInChunk;
-
-                $title = $q['title'] ?? '';
-                $type = $q['type'] ?? 'single_choice_radio';
-
-                if (empty($title)) {
-                    $results['errors'][] = [
-                        'row' => $rowNumber,
-                        'message' => 'Question title is missing.',
-                    ];
-                    $results['failed_count']++;
-                    continue;
-                }
-
-                try {
-                    DB::beginTransaction();
-
-                    $metadata = !empty($q['metadata']) ? $q['metadata'] : [];
-                    if (isset($q['negative_marks'])) {
-                        $metadata['negative_marks'] = $q['negative_marks'];
-                    }
-
-                    $qImages = !empty($q['images']) ? $q['images'] : [];
-                    $singleImage = null;
-                    $multipleImages = null;
-                    if (count($qImages) > 0) {
-                        $singleImage = $qImages[0];
-                        if (count($qImages) > 1) {
-                            $multipleImages = array_slice($qImages, 1);
-                        }
-                    }
-
-                    $question = Question::create([
-                        'title'              => $title,
-                        'description'        => \App\Services\HtmlSanitizer::sanitizeRichText($q['description'] ?? $title),
-                        'type'               => $type,
-                        'subject_id'         => $globalSubjectId,
-                        'topic_id'           => $globalTopicId,
-                        'subtopic_id'        => $globalSubtopicId,
-                        'difficulty'         => $q['difficulty'] ?? 'easy',
-                        'marks'              => $q['marks'] ?? 1,
-                        'explanation'        => isset($q['explanation']) ? \App\Services\HtmlSanitizer::sanitizeRichText($q['explanation']) : null,
-                        'explanation_images' => !empty($q['explanation_images']) ? $q['explanation_images'] : null,
-                        'images'             => $multipleImages,
-                        'image'              => $singleImage,
-                        'is_active'          => true,
-                        'metadata'           => !empty($metadata) ? $metadata : null,
-                    ]);
-
-                    if ($question->usesOptions()) {
-                        foreach ($q['options'] as $optIdx => $opt) {
-                            QuestionOption::create([
-                                'question_id'  => $question->id,
-                                'option_text'  => $opt['option_text'],
-                                'is_correct'   => $opt['is_correct'],
-                                'option_image' => $opt['option_image'] ?? null,
-                                'sort_order'   => $optIdx,
-                            ]);
-                        }
-                    }
-
-                    DB::commit();
-                    $results['success_count']++;
-                } catch (\Exception $e) {
-                    DB::rollBack();
-                    $results['errors'][] = [
-                        'row' => $rowNumber,
-                        'message' => $e->getMessage(),
-                    ];
-                    $results['failed_count']++;
-                }
+                $rowNumber = (int) ($q['source_row'] ?? ($offset + $processedInChunk));
+                \App\Services\QuestionImportService::persistNormalizedQuestion($q, $globalMeta, $rowNumber, $results);
             }
 
             $results['processed'] = $processedInChunk;
@@ -935,6 +955,12 @@ class QuestionController extends Controller
             if ($offset + $limit >= count($questions)) {
                 if (file_exists($tempJsonPath)) {
                     unlink($tempJsonPath);
+                }
+                if (file_exists($tempCsvPath)) {
+                    unlink($tempCsvPath);
+                }
+                if (file_exists($metaPath)) {
+                    unlink($metaPath);
                 }
                 $results['completed'] = true;
             } else {
@@ -947,7 +973,7 @@ class QuestionController extends Controller
             ]);
         }
 
-        // Process CSV questions
+        // Process raw CSV questions (direct chunk processing without staging)
         $results = [
             'processed' => 0,
             'success_count' => 0,
@@ -956,7 +982,6 @@ class QuestionController extends Controller
             'warnings' => [],
         ];
 
-        $metaPath = storage_path('app/temp_imports/import_' . $token . '_meta.json');
         $metaData = [];
         if (file_exists($metaPath)) {
             $metaData = json_decode(file_get_contents($metaPath), true) ?: [];
@@ -964,10 +989,14 @@ class QuestionController extends Controller
 
         if (($handle = fopen($tempCsvPath, 'r')) !== false) {
             // Read headers
-            $headers = fgetcsv($handle);
+            $headers = fgetcsv($handle) ?: [];
             $headerMap = [];
             foreach ($headers as $index => $header) {
-                $normalized = strtolower(trim($header));
+                $clean = \App\Services\QuestionImportService::ensureUtf8((string) $header);
+                if ($index === 0) {
+                    $clean = preg_replace('/^\xEF\xBB\xBF/', '', $clean) ?? $clean;
+                }
+                $normalized = strtolower(trim($clean));
                 $normalized = str_replace([' ', '-'], '_', $normalized);
                 $headerMap[$normalized] = $index;
             }
@@ -985,12 +1014,14 @@ class QuestionController extends Controller
                 if (empty(array_filter($row))) {
                     continue;
                 }
-                
+
                 $processedInChunk++;
                 $rowNumber = $offset + $processedInChunk + 1; // +1 for 1-based, +1 for header
 
-                $getValue = function($key, $default = null) use ($row, $headerMap) {
-                    return isset($headerMap[$key]) && isset($row[$headerMap[$key]]) ? trim($row[$headerMap[$key]]) : $default;
+                $getValue = function ($key, $default = null) use ($row, $headerMap) {
+                    return isset($headerMap[$key]) && isset($row[$headerMap[$key]])
+                        ? trim(\App\Services\QuestionImportService::ensureUtf8((string) $row[$headerMap[$key]]))
+                        : $default;
                 };
 
                 $title = $getValue('title');
@@ -1014,26 +1045,7 @@ class QuestionController extends Controller
                     continue;
                 }
 
-                // Normalize type if they wrote friendly text
-                $typeMapping = [
-                    'single choice radio' => 'single_choice_radio',
-                    'single choice dropdown' => 'single_choice_dropdown',
-                    'multiple choice' => 'multiple_choice',
-                    'picture choice' => 'picture_choice',
-                    'fill in the blanks' => 'fill_in_the_blanks',
-                    'matching drag drop' => 'matching_drag_drop',
-                    'matching text' => 'matching_text',
-                    'free text' => 'free_text',
-                    'file upload' => 'file_upload',
-                    'single choice' => 'single_choice_radio',
-                    'mcq' => 'multiple_choice',
-                    'essay' => 'free_text',
-                ];
-
-                $normalizedType = strtolower(str_replace(['_', '-'], ' ', $type));
-                if (isset($typeMapping[$normalizedType])) {
-                    $type = $typeMapping[$normalizedType];
-                }
+                $type = \App\Services\QuestionImportService::normalizeType($type);
 
                 if (!array_key_exists($type, Question::TYPES)) {
                     $results['errors'][] = [
@@ -1047,26 +1059,21 @@ class QuestionController extends Controller
                 // Handle fill_in_the_blanks normalization and copy question to description
                 $description = $getValue('description');
                 if ($type === 'fill_in_the_blanks') {
-                    // Replace [blank] with ___ (three underscores) in title
                     $title = str_replace('[blank]', '___', $title);
-                    
+
                     if (!empty($description)) {
                         $description = str_replace('[blank]', '___', $description);
-                        // If description doesn't have blanks but title does, copy title to description
                         if (strpos($description, '___') === false && strpos($title, '___') !== false) {
                             $description = $title;
                         }
                     } else {
-                        // If description is empty, set description to the question text (with blanks)
                         $description = $title;
                     }
-                    
-                    // Truncate title if it exceeds 255 chars
+
                     if (strlen($title) > 255) {
                         $title = mb_substr($title, 0, 250) . '...';
                     }
                 } else {
-                    // For other types, copy long titles to description if description is empty
                     if (empty($description) && strlen($title) > 255) {
                         $description = $title;
                     }
@@ -1076,105 +1083,24 @@ class QuestionController extends Controller
                 }
 
                 // Process subject, topic, subtopic with fallback
-                $subjectName = $getValue('subject');
-                $topicName = $getValue('topic');
-                $subtopicName = $getValue('subtopic');
-
-                $subjectId = null;
-                $topicId = null;
-                $subtopicId = null;
+                $subjectName = (string) $getValue('subject', '');
+                $topicName = (string) $getValue('topic', '');
+                $subtopicName = (string) $getValue('subtopic', '');
 
                 try {
                     DB::beginTransaction();
 
-                    if (!empty($subjectName)) {
-                        $subject = Subject::whereRaw('LOWER(title) = ?', [strtolower($subjectName)])->first();
-                        if (!$subject) {
-                            $subject = Subject::create([
-                                'title' => $subjectName,
-                                'is_active' => true,
-                            ]);
-                            $results['warnings'][] = [
-                                'row' => $rowNumber,
-                                'message' => "Subject '{$subjectName}' was not found and has been created dynamically.",
-                            ];
-                        }
-                        $subjectId = $subject->id;
-                    } elseif (!empty($metaData['subject_id'])) {
-                        $subjectId = intval($metaData['subject_id']);
-                    }
-
-                    if ($subjectId) {
-                        if (!empty($topicName)) {
-                            $topic = Topic::where('subject_id', $subjectId)
-                                ->where(function($q) {
-                                    $q->whereNull('parent')->orWhere('parent', 0);
-                                })
-                                ->whereRaw('LOWER(name) = ?', [strtolower($topicName)])
-                                ->first();
-
-                            if (!$topic) {
-                                $slug = \Illuminate\Support\Str::slug($topicName);
-                                $originalSlug = $slug;
-                                $count = 1;
-                                while (Topic::where('slug', $slug)->exists()) {
-                                    $slug = $originalSlug . '-' . $count;
-                                    $count++;
-                                }
-                                $topic = Topic::create([
-                                    'name' => $topicName,
-                                    'subject_id' => $subjectId,
-                                    'parent' => null,
-                                    'slug' => $slug,
-                                ]);
-                                $results['warnings'][] = [
-                                    'row' => $rowNumber,
-                                    'message' => "Topic '{$topicName}' was not found under '{$subjectName}' and has been created dynamically.",
-                                ];
-                            }
-                            $topicId = $topic->id;
-                        } elseif (!empty($metaData['topic_id'])) {
-                            $topic = Topic::where('id', $metaData['topic_id'])->where('subject_id', $subjectId)->first();
-                            if ($topic) {
-                                $topicId = $topic->id;
-                            }
-                        }
-
-                        if ($topicId) {
-                            if (!empty($subtopicName)) {
-                                $subtopic = Topic::where('subject_id', $subjectId)
-                                    ->where('parent', $topicId)
-                                    ->whereRaw('LOWER(name) = ?', [strtolower($subtopicName)])
-                                    ->first();
-
-                                if (!$subtopic) {
-                                    $slug = \Illuminate\Support\Str::slug($subtopicName);
-                                    $originalSlug = $slug;
-                                    $count = 1;
-                                    while (Topic::where('slug', $slug)->exists()) {
-                                        $slug = $originalSlug . '-' . $count;
-                                        $count++;
-                                    }
-                                    $subtopic = Topic::create([
-                                        'name' => $subtopicName,
-                                        'subject_id' => $subjectId,
-                                        'parent' => $topicId,
-                                        'slug' => $slug,
-                                    ]);
-                                    $results['warnings'][] = [
-                                        'row' => $rowNumber,
-                                        'message' => "Subtopic '{$subtopicName}' was not found under '{$topicName}' and has been created dynamically.",
-                                    ];
-                                }
-                                $subtopicId = $subtopic->id;
-                            } elseif (!empty($metaData['subtopic_id'])) {
-                                $subtopic = Topic::where('id', $metaData['subtopic_id'])->where('parent', $topicId)->first();
-                                if ($subtopic) {
-                                    $subtopicId = $subtopic->id;
-                                }
-                            }
-                        }
-                    }
+                    [$subjectId, $topicId, $subtopicId] = \App\Services\QuestionImportService::resolveOrCreateCategories(
+                        null,
+                        null,
+                        null,
+                        $subjectName,
+                        $topicName,
+                        $subtopicName,
+                        $metaData,
+                        $rowNumber,
+                        $results
+                    );
 
                     // Build metadata
                     $metadata = [];
@@ -1256,20 +1182,7 @@ class QuestionController extends Controller
                             throw new \Exception("Choice-based question requires at least 1 correct option index (e.g. 1 or A).");
                         }
 
-                        // Parse correct options indices
-                        $correctIndices = [];
-                        $correctParts = explode(',', $correctOptionsStr);
-                        foreach ($correctParts as $part) {
-                            $part = strtoupper(trim($part));
-                            if (is_numeric($part)) {
-                                $correctIndices[] = intval($part) - 1; // 0-based
-                            } else {
-                                $code = ord($part) - ord('A'); // A=0, B=1...
-                                if ($code >= 0 && $code < 26) {
-                                    $correctIndices[] = $code;
-                                }
-                            }
-                        }
+                        $correctIndices = \App\Services\QuestionImportService::parseCorrectOptionIndices($correctOptionsStr);
 
                         foreach ($optionsList as $index => $optText) {
                             QuestionOption::create([
@@ -1283,7 +1196,6 @@ class QuestionController extends Controller
 
                     DB::commit();
                     $results['success_count']++;
-
                 } catch (\Exception $e) {
                     DB::rollBack();
                     $results['errors'][] = [

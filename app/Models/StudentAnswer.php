@@ -17,6 +17,9 @@ class StudentAnswer extends Model
         'time_spent',
         'is_flagged',
         'confidence',
+        'feedback',
+        'graded_by',
+        'graded_at',
     ];
 
     protected $casts = [
@@ -24,6 +27,7 @@ class StudentAnswer extends Model
         'is_correct' => 'boolean',
         'time_spent' => 'integer',
         'is_flagged' => 'boolean',
+        'graded_at' => 'datetime',
     ];
 
     public function attempt()

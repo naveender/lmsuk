@@ -15,6 +15,8 @@ use App\Http\Controllers\Admin\ParentController as AdminParentController;
 
 use App\Http\Controllers\Admin\QuestionController as AdminQuestionController;
 use App\Http\Controllers\Admin\PaperController as AdminPaperController;
+use App\Http\Controllers\Admin\ReportController as AdminReportController;
+use App\Http\Controllers\Admin\CohortReportController as AdminCohortReportController;
 use App\Http\Controllers\Admin\HomeController as AdminHomeController;
 use App\Http\Controllers\Tutor\HomeController as TutorHomeController;
 use App\Http\Controllers\Student\HomeController as StudentHomeController;
@@ -191,6 +193,8 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
     Route::post('admin/questions/upload-image', [AdminQuestionController::class, 'uploadImage'])->name('admin.questions.upload-image');
     Route::get('admin/questions/import', [AdminQuestionController::class, 'showImportForm'])->name('admin.questions.import-form');
     Route::post('admin/questions/import/parse', [AdminQuestionController::class, 'parseImportFile'])->name('admin.questions.import-parse');
+    Route::post('admin/questions/import/stage', [AdminQuestionController::class, 'stageImportPreview'])->name('admin.questions.import-stage');
+    Route::post('admin/questions/import/upload-image', [AdminQuestionController::class, 'uploadImportImage'])->name('admin.questions.import-upload-image');
     Route::post('admin/questions/import/process', [AdminQuestionController::class, 'processImportChunk'])->name('admin.questions.import-process');
     Route::get('admin/questions/import/sample', [AdminQuestionController::class, 'downloadSample'])->name('admin.questions.import-sample');
     Route::get('admin/questions/import/sample-docx-1', [AdminQuestionController::class, 'downloadSampleDocxTemplate1'])->name('admin.questions.import-sample-docx-1');
@@ -275,6 +279,27 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
     Route::get('admin/courses/{course}/media', [\App\Http\Controllers\Admin\CourseController::class, 'manageMedia'])->name('admin.courses.media');
     Route::post('admin/courses/{course}/media/add', [\App\Http\Controllers\Admin\CourseController::class, 'addMedia'])->name('admin.courses.media.add');
     Route::delete('admin/courses/{course}/media/remove/{media_file}', [\App\Http\Controllers\Admin\CourseController::class, 'removeMedia'])->name('admin.courses.media.remove');
+
+    // Reports ("Create a Report" — Individual & Group Reports)
+    Route::get('admin/reports', [AdminReportController::class, 'index'])->name('admin.reports.index');
+    Route::get('admin/reports/data', [AdminReportController::class, 'fetchData'])->name('admin.reports.data');
+    Route::post('admin/reports/regrade', [AdminReportController::class, 'regrade'])->name('admin.reports.regrade');
+    Route::post('admin/reports/attempts/{attempt}/grade-question', [AdminReportController::class, 'gradeQuestion'])->name('admin.reports.grade-question');
+    Route::get('admin/reports/export-pdf', [AdminReportController::class, 'exportPdf'])->name('admin.reports.export-pdf');
+    Route::post('admin/reports/email-parents', [AdminReportController::class, 'emailParents'])->name('admin.reports.email-parents');
+
+    Route::get('admin/reports/group/data', [AdminReportController::class, 'fetchGroupData'])->name('admin.reports.group.data');
+    Route::get('admin/reports/group/export-pdf', [AdminReportController::class, 'exportGroupPdf'])->name('admin.reports.group.export-pdf');
+    Route::get('admin/reports/group/export-csv', [AdminReportController::class, 'exportGroupCsv'])->name('admin.reports.group.export-csv');
+    Route::post('admin/reports/group/email-summary', [AdminReportController::class, 'emailGroupSummary'])->name('admin.reports.group.email-summary');
+
+    // Cohort Performance Report
+    Route::get('admin/cohort-report', [AdminCohortReportController::class, 'index'])->name('admin.cohort-report.index');
+    Route::get('admin/cohort-report/data', [AdminCohortReportController::class, 'fetchData'])->name('admin.cohort-report.data');
+    Route::get('admin/cohort-report/compare', [AdminCohortReportController::class, 'compare'])->name('admin.cohort-report.compare');
+    Route::get('admin/cohort-report/export-pdf', [AdminCohortReportController::class, 'exportPdf'])->name('admin.cohort-report.export-pdf');
+    Route::get('admin/cohort-report/export-csv', [AdminCohortReportController::class, 'exportCsv'])->name('admin.cohort-report.export-csv');
+    Route::post('admin/cohort-report/share-teachers', [AdminCohortReportController::class, 'shareWithTeachers'])->name('admin.cohort-report.share-teachers');
 });
 
 // Student

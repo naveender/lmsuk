@@ -234,3 +234,143 @@ test('admin can process import chunks and auto create relations', function () {
     // Verify temp file has been automatically deleted
     expect(file_exists($tempDir . '/import_' . $token . '.csv'))->toBeFalse();
 });
+
+test('import parse returns preview questions with UTF-8 BOM and staging persists edited questions and options', function () {
+    Storage::fake('public');
+    $admin = User::factory()->create(['role' => 'admin', 'username' => 'admin_preview_stage']);
+    $subject = Subject::create(['title' => 'English', 'is_active' => true]);
+
+    // CSV with UTF-8 BOM, a typo in question 1, and an unwanted question 2
+    $csvContent = "\xEF\xBB\xBFtitle,description,type,subject,topic,subtopic,difficulty,marks,explanation,option_1,option_2,option_3,correct_options\n";
+    $csvContent .= "\"What is 2+2 typo?\",\"Pick one\",single_choice_radio,\"English\",\"Arithmetic\",\"\",easy,1,\"Old exp\",\"Three\",\"Four\",\"Five\",1\n";
+    $csvContent .= "\"Duplicate row to exclude\",\"\",single_choice_radio,\"English\",\"Arithmetic\",\"\",easy,1,\"\",\"A\",\"B\",,2\n";
+
+    $file = UploadedFile::fake()->createWithContent('preview_test.csv', $csvContent);
+
+    $parseResponse = $this->actingAs($admin)
+        ->postJson(route('admin.questions.import-parse'), [
+            'file' => $file,
+        ]);
+
+    $parseResponse->assertStatus(200);
+    $parsed = $parseResponse->json();
+    expect($parsed['success'])->toBeTrue();
+    expect($parsed['source_format'])->toBe('csv');
+    expect($parsed['total_rows'])->toBe(2);
+    expect($parsed['questions'])->toHaveCount(2);
+    expect($parsed['questions'][0]['title'])->toBe('What is 2+2 typo?');
+    expect($parsed['questions'][0]['options'])->toHaveCount(3);
+    expect($parsed['questions'][0]['options'][0]['is_correct'])->toBeTrue();
+    expect($parsed['questions'][0]['subject_id'])->toBe($subject->id);
+
+    $token = $parsed['import_token'];
+
+    // Edit question 1 before Start Import: fix title, edit options, change correct answer to index 1 ("4"), update marks & explanation; exclude question 2
+    $editedQ1 = $parsed['questions'][0];
+    $editedQ1['title'] = 'What is 2 + 2?';
+    $editedQ1['marks'] = 3;
+    $editedQ1['negative_marks'] = 0.5;
+    $editedQ1['explanation'] = '2 + 2 equals 4.';
+    $editedQ1['options'] = [
+        ['option_text' => '3', 'is_correct' => false, 'option_image' => null, 'letter' => 'A'],
+        ['option_text' => '4', 'is_correct' => true, 'option_image' => null, 'letter' => 'B'],
+        ['option_text' => '5', 'is_correct' => false, 'option_image' => null, 'letter' => 'C'],
+        ['option_text' => '6', 'is_correct' => false, 'option_image' => null, 'letter' => 'D'],
+    ];
+
+    $excludedQ2 = $parsed['questions'][1];
+    $excludedQ2['included'] = false;
+
+    $stageResponse = $this->actingAs($admin)
+        ->postJson(route('admin.questions.import-stage'), [
+            'import_token' => $token,
+            'subject_id' => $subject->id,
+            'questions' => [$editedQ1, $excludedQ2],
+        ]);
+
+    $stageResponse->assertStatus(200);
+    expect($stageResponse->json('total_rows'))->toBe(1);
+
+    // Run chunked import on staged payload
+    $processResponse = $this->actingAs($admin)
+        ->postJson(route('admin.questions.import-process'), [
+            'import_token' => $token,
+            'offset' => 0,
+            'limit' => 10,
+        ]);
+
+    $processResponse->assertStatus(200);
+    $results = $processResponse->json('results');
+    expect($results['success_count'])->toBe(1);
+    expect($results['failed_count'])->toBe(0);
+    expect($results['completed'])->toBeTrue();
+
+    // Verify edited question saved, excluded question NOT saved, temp files cleaned up
+    expect(Question::where('title', 'What is 2+2 typo?')->exists())->toBeFalse();
+    expect(Question::where('title', 'Duplicate row to exclude')->exists())->toBeFalse();
+
+    $savedQ = Question::with('options')->where('title', 'What is 2 + 2?')->first();
+    expect($savedQ)->not->toBeNull();
+    expect($savedQ->marks)->toBe(3);
+    expect($savedQ->metadata['negative_marks'])->toBe(0.5);
+    expect($savedQ->explanation)->toBe('2 + 2 equals 4.');
+    expect($savedQ->options)->toHaveCount(4);
+    expect($savedQ->options[1]->option_text)->toBe('4');
+    expect($savedQ->options[1]->is_correct)->toBeTrue();
+    expect($savedQ->options[0]->is_correct)->toBeFalse();
+
+    $tempDir = storage_path('app/temp_imports');
+    expect(file_exists($tempDir . '/import_' . $token . '.json'))->toBeFalse();
+    expect(file_exists($tempDir . '/import_' . $token . '.csv'))->toBeFalse();
+    expect(file_exists($tempDir . '/import_' . $token . '_meta.json'))->toBeFalse();
+});
+
+test('import preview image upload and stage security checks work properly', function () {
+    Storage::fake('public');
+    $admin = User::factory()->create(['role' => 'admin', 'username' => 'admin_img_sec']);
+    $student = User::factory()->create(['role' => 'student', 'username' => 'student_img_sec']);
+
+    $validImg = UploadedFile::fake()->image('diagram.png', 120, 80);
+
+    // Non-admin blocked
+    $this->actingAs($student)
+        ->postJson(route('admin.questions.import-upload-image'), ['image' => $validImg])
+        ->assertStatus(403);
+
+    // Admin can upload valid image
+    $uploadRes = $this->actingAs($admin)
+        ->postJson(route('admin.questions.import-upload-image'), [
+            'image' => $validImg,
+            'target' => 'question',
+        ]);
+
+    $uploadRes->assertStatus(200);
+    $uploadData = $uploadRes->json();
+    expect($uploadData['success'])->toBeTrue();
+    expect($uploadData['path'])->toStartWith('questions/');
+    Storage::disk('public')->assertExists($uploadData['path']);
+
+    // SVG upload rejected
+    $svgImg = UploadedFile::fake()->createWithContent('bad.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
+    $this->actingAs($admin)
+        ->postJson(route('admin.questions.import-upload-image'), ['image' => $svgImg])
+        ->assertStatus(422);
+
+    // Path traversal import_token rejected on stage
+    $this->actingAs($admin)
+        ->postJson(route('admin.questions.import-stage'), [
+            'import_token' => '../../etc/passwd',
+            'questions' => [['title' => 'Test', 'type' => 'free_text']],
+        ])
+        ->assertStatus(422);
+});
+
+test('import view renders preview workspace and staging endpoints', function () {
+    $admin = User::factory()->create(['role' => 'admin', 'username' => 'admin_view_check']);
+
+    $response = $this->actingAs($admin)->get(route('admin.questions.import-form'));
+    $response->assertStatus(200);
+    $response->assertSee('Pre-Import Question Preview');
+    $response->assertSee(route('admin.questions.import-stage'), false);
+    $response->assertSee(route('admin.questions.import-upload-image'), false);
+});
