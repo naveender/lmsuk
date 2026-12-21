@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\ParentController as AdminParentController;
 use App\Http\Controllers\Admin\QuestionController as AdminQuestionController;
 use App\Http\Controllers\Admin\PaperController as AdminPaperController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
+use App\Http\Controllers\Admin\CohortReportController as AdminCohortReportController;
 use App\Http\Controllers\Admin\HomeController as AdminHomeController;
 use App\Http\Controllers\Tutor\HomeController as TutorHomeController;
 use App\Http\Controllers\Student\HomeController as StudentHomeController;
@@ -291,6 +292,14 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
     Route::get('admin/reports/group/export-pdf', [AdminReportController::class, 'exportGroupPdf'])->name('admin.reports.group.export-pdf');
     Route::get('admin/reports/group/export-csv', [AdminReportController::class, 'exportGroupCsv'])->name('admin.reports.group.export-csv');
     Route::post('admin/reports/group/email-summary', [AdminReportController::class, 'emailGroupSummary'])->name('admin.reports.group.email-summary');
+
+    // Cohort Performance Report
+    Route::get('admin/cohort-report', [AdminCohortReportController::class, 'index'])->name('admin.cohort-report.index');
+    Route::get('admin/cohort-report/data', [AdminCohortReportController::class, 'fetchData'])->name('admin.cohort-report.data');
+    Route::get('admin/cohort-report/compare', [AdminCohortReportController::class, 'compare'])->name('admin.cohort-report.compare');
+    Route::get('admin/cohort-report/export-pdf', [AdminCohortReportController::class, 'exportPdf'])->name('admin.cohort-report.export-pdf');
+    Route::get('admin/cohort-report/export-csv', [AdminCohortReportController::class, 'exportCsv'])->name('admin.cohort-report.export-csv');
+    Route::post('admin/cohort-report/share-teachers', [AdminCohortReportController::class, 'shareWithTeachers'])->name('admin.cohort-report.share-teachers');
 });
 
 // Student

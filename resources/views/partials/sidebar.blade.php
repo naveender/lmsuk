@@ -234,8 +234,8 @@
             </li>
 
             <!-- Cohort Report -->
-            <li class="menu-item-wrapper" data-title="Cohort Report">
-                <a href="{{ route('admin.dashboard') }}" class="menu-link">
+            <li class="menu-item-wrapper {{ request()->routeIs('admin.cohort-report.*') ? 'active' : '' }}" data-title="Cohort Report">
+                <a href="{{ route('admin.cohort-report.index') }}" class="menu-link">
                     <i data-lucide="pie-chart"></i>
                     <span class="menu-text">Cohort Report</span>
                 </a>
