@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Create a Report - Individual Student Report')
+@section('title', 'Create a Report - Individual & Group Reports')
 
 @push('styles')
 <style>
@@ -31,6 +31,280 @@
 
     .dark-layout .rep-breadcrumb-current {
         color: #e2e8f0;
+    }
+
+    /* Mode Switcher (Individual Report | Group Report) */
+    .rep-mode-switcher {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        background: #e9eef6;
+        border: 1px solid #d7e0ec;
+        border-radius: 10px;
+        padding: 4px;
+    }
+
+    .dark-layout .rep-mode-switcher {
+        background: #0f172a;
+        border-color: #334155;
+    }
+
+    .rep-mode-btn {
+        border: none;
+        background: transparent;
+        color: #475569;
+        font-size: 0.84rem;
+        font-weight: 600;
+        padding: 7px 14px;
+        border-radius: 7px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        transition: all 0.16s ease;
+        white-space: nowrap;
+    }
+
+    .rep-mode-btn:hover:not(.is-active) {
+        color: #063080;
+    }
+
+    .rep-mode-btn.is-active {
+        background: #ffffff;
+        color: #063080;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    .dark-layout .rep-mode-btn {
+        color: #94a3b8;
+    }
+
+    .dark-layout .rep-mode-btn:hover:not(.is-active) {
+        color: #f8fafc;
+    }
+
+    .dark-layout .rep-mode-btn.is-active {
+        background: #1e293b;
+        color: #f8fafc;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Group KPI Delta Stack */
+    .rep-delta-stack {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 2px;
+        flex-shrink: 0;
+    }
+
+    .rep-delta-pill {
+        font-size: 0.68rem;
+        font-weight: 800;
+        padding: 2px 7px;
+        border-radius: 6px;
+        line-height: 1.3;
+    }
+
+    .rep-delta-pill.is-up {
+        background: #dcfce7;
+        color: #15803d;
+    }
+
+    .rep-delta-pill.is-down {
+        background: #fee2e2;
+        color: #b91c1c;
+    }
+
+    .rep-delta-pill.is-flat {
+        background: #f1f5f9;
+        color: #475569;
+    }
+
+    .rep-delta-sub {
+        font-size: 0.66rem;
+        color: #64748b;
+        font-weight: 500;
+        white-space: nowrap;
+    }
+
+    .dark-layout .rep-delta-sub {
+        color: #94a3b8;
+    }
+
+    /* Group Score Distribution Chart */
+    .rep-dist-chart {
+        position: relative;
+        height: 192px;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        padding-top: 20px;
+    }
+
+    .rep-dist-grid {
+        position: absolute;
+        inset: 20px 6px 28px 6px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        pointer-events: none;
+    }
+
+    .rep-dist-gridline {
+        border-top: 1px solid #eef2f7;
+        width: 100%;
+    }
+
+    .dark-layout .rep-dist-gridline {
+        border-top-color: rgba(51, 65, 85, 0.55);
+    }
+
+    .rep-dist-bars {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-around;
+        gap: 12px;
+        height: 144px;
+        padding: 0 12px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .dark-layout .rep-dist-bars {
+        border-bottom-color: #334155;
+    }
+
+    .rep-dist-col {
+        flex: 1;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-end;
+        min-width: 0;
+    }
+
+    .rep-dist-count {
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: #0f172a;
+        margin-bottom: 5px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .dark-layout .rep-dist-count {
+        color: #f8fafc;
+    }
+
+    .rep-dist-bar {
+        width: 100%;
+        max-width: 58px;
+        background: #1d6ef2;
+        border-radius: 6px 6px 0 0;
+        transition: height 0.35s ease;
+    }
+
+    .rep-dist-bar.is-empty {
+        background: #e2e8f0;
+        height: 3px !important;
+    }
+
+    .dark-layout .rep-dist-bar.is-empty {
+        background: #334155;
+    }
+
+    .rep-dist-labels {
+        display: flex;
+        justify-content: space-around;
+        gap: 12px;
+        padding: 8px 12px 0;
+    }
+
+    .rep-dist-label {
+        flex: 1;
+        text-align: center;
+        font-size: 0.77rem;
+        font-weight: 500;
+        color: #64748b;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .dark-layout .rep-dist-label {
+        color: #94a3b8;
+    }
+
+    /* Group Subject Average Performance Rows */
+    .rep-subavg-row {
+        padding: 8px 0;
+    }
+
+    .rep-subavg-row:first-child {
+        padding-top: 2px;
+    }
+
+    .rep-subavg-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 6px;
+        font-size: 0.85rem;
+    }
+
+    .rep-subavg-label {
+        color: #1e293b;
+        font-weight: 500;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .dark-layout .rep-subavg-label {
+        color: #e2e8f0;
+    }
+
+    .rep-status-pill.passed {
+        background: #dcfce7;
+        color: #15803d;
+    }
+
+    .rep-status-pill.failed {
+        background: #fee2e2;
+        color: #b91c1c;
+    }
+
+    .rep-status-pill.in_progress {
+        background: #fef3c7;
+        color: #b45309;
+    }
+
+    .rep-status-pill.not_started {
+        background: #f1f5f9;
+        color: #475569;
+    }
+
+    .dark-layout .rep-status-pill.passed {
+        background: rgba(16, 185, 129, 0.2);
+        color: #6ee7b7;
+    }
+
+    .dark-layout .rep-status-pill.failed {
+        background: rgba(239, 68, 68, 0.2);
+        color: #fca5a5;
+    }
+
+    .dark-layout .rep-status-pill.in_progress {
+        background: rgba(245, 158, 11, 0.2);
+        color: #fcd34d;
+    }
+
+    .dark-layout .rep-status-pill.not_started {
+        background: rgba(148, 163, 184, 0.18);
+        color: #cbd5e1;
     }
 
     /* Main Header Block */
@@ -604,6 +878,12 @@
             box-shadow: none !important;
             break-inside: avoid;
         }
+        .rep-dist-bar,
+        .rep-progress-fill,
+        .rep-status-pill {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
         .rep-q-table th:last-child,
         .rep-q-table td:last-child {
             display: none !important;
@@ -630,14 +910,46 @@
                         <span class="breadcrumb-sep" aria-hidden="true">&raquo;</span>
                         <a href="{{ route('admin.reports.index') }}">Reports</a>
                         <span class="breadcrumb-sep" aria-hidden="true">&raquo;</span>
-                        <span class="rep-breadcrumb-current" aria-current="page">Individual Student Report</span>
+                        <span class="rep-breadcrumb-current" id="rep-breadcrumb-mode" aria-current="page">
+                            {{ ($initialMode ?? 'individual') === 'group' ? 'Group Report' : 'Individual Report' }}
+                        </span>
                     </nav>
                 </div>
-                <p class="admin-page-subtitle">Generate, review, grade, print, and share individual student assessment reports</p>
+                <p class="admin-page-subtitle" id="rep-page-subtitle">
+                    {{ ($initialMode ?? 'individual') === 'group'
+                        ? 'Analyze cohort performance, score distribution, subject averages, and class rankings'
+                        : 'Generate, review, grade, print, and share individual student assessment reports' }}
+                </p>
+            </div>
+
+            <div class="page-actions rep-no-print">
+                <div class="rep-mode-switcher" role="tablist" aria-label="Report Type">
+                    <button type="button"
+                            class="rep-mode-btn {{ ($initialMode ?? 'individual') !== 'group' ? 'is-active' : '' }}"
+                            id="btn-mode-individual"
+                            data-mode="individual"
+                            role="tab"
+                            aria-selected="{{ ($initialMode ?? 'individual') !== 'group' ? 'true' : 'false' }}">
+                        <i class="feather icon-user"></i>
+                        <span>Individual Report</span>
+                    </button>
+                    <button type="button"
+                            class="rep-mode-btn {{ ($initialMode ?? 'individual') === 'group' ? 'is-active' : '' }}"
+                            id="btn-mode-group"
+                            data-mode="group"
+                            role="tab"
+                            aria-selected="{{ ($initialMode ?? 'individual') === 'group' ? 'true' : 'false' }}">
+                        <i class="feather icon-users"></i>
+                        <span>Group Report</span>
+                    </button>
+                </div>
             </div>
         </div>
 
         <div class="content-body rep-shell">
+
+            <!-- ==================== INDIVIDUAL REPORT VIEW ==================== -->
+            <div id="rep-individual-view" class="{{ ($initialMode ?? 'individual') === 'group' ? 'd-none' : '' }}">
 
             <!-- Individual Student Report Header -->
             <div class="rep-header-bar">
@@ -800,6 +1112,179 @@
                     </div>
                 </div>
             </div>
+            </div>
+            <!-- ==================== END INDIVIDUAL REPORT VIEW ==================== -->
+
+            <!-- ==================== GROUP REPORT VIEW ==================== -->
+            <div id="rep-group-view" class="{{ ($initialMode ?? 'individual') === 'group' ? '' : 'd-none' }}">
+
+                <!-- Group Report Header -->
+                <div class="rep-header-bar">
+                    <div>
+                        <h2 class="rep-page-title">Group Report</h2>
+                        <div class="rep-selector-row">
+                            <select id="group-select-class" class="rep-select-pill rep-no-print" aria-label="Select Group or Class">
+                                <!-- Hydrated by JS from group state -->
+                            </select>
+                            <span class="d-none d-print-inline font-weight-bold" id="print-group-class-label"></span>
+
+                            <div class="rep-test-meta">
+                                <span>Test:</span>
+                                <select id="group-select-paper" class="rep-select-pill rep-no-print" aria-label="Select Assessment">
+                                    <!-- Hydrated by JS from group state -->
+                                </select>
+                                <span class="d-none d-print-inline font-weight-bold" id="print-group-test-label"></span>
+                            </div>
+                        </div>
+                        <p class="rep-timestamp-line" id="group-meta-line">
+                            Loading group assessment analytics...
+                        </p>
+                    </div>
+
+                    <div class="rep-action-buttons rep-no-print">
+                        <button type="button" class="rep-action-btn" id="btn-group-export-pdf" disabled>
+                            <i class="feather icon-file-text"></i>
+                            <span>Export PDF</span>
+                        </button>
+                        <button type="button" class="rep-action-btn" id="btn-group-print-report" disabled>
+                            <i class="feather icon-printer"></i>
+                            <span>Print Report</span>
+                        </button>
+                        <button type="button" class="rep-action-btn" id="btn-group-export-csv" disabled>
+                            <i class="feather icon-download"></i>
+                            <span>Export CSV</span>
+                        </button>
+                        <button type="button" class="rep-action-btn" id="btn-group-email-summary" disabled>
+                            <i class="feather icon-mail"></i>
+                            <span>Email Summary</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Group Empty State -->
+                <div class="rep-panel-card text-center py-5 d-none" id="group-empty-state">
+                    <i class="feather icon-users font-large-2 text-primary d-block mb-1"></i>
+                    <h4 class="font-weight-bold mb-50" id="group-empty-title">No Completed Assessment Data Available</h4>
+                    <p class="text-muted mb-0" id="group-empty-desc">
+                        Select a class and assessment with completed student attempts to view group performance analytics.
+                    </p>
+                </div>
+
+                <!-- Live Group Report Body -->
+                <div id="group-report-content" class="d-none">
+                    <!-- 4 KPI Cards -->
+                    <div class="rep-kpi-grid">
+                        <!-- Class Average -->
+                        <div class="rep-kpi-card">
+                            <div class="rep-kpi-icon pink">
+                                <i class="feather icon-trending-up" style="font-size: 20px;"></i>
+                            </div>
+                            <div class="rep-kpi-body">
+                                <div class="rep-kpi-top">
+                                    <span class="rep-kpi-label">Class Average</span>
+                                    <div class="rep-delta-stack d-none" id="group-kpi-delta-wrap">
+                                        <span class="rep-delta-pill is-up" id="group-kpi-delta-pill">+0%</span>
+                                        <span class="rep-delta-sub" id="group-kpi-delta-label">vs Last Test</span>
+                                    </div>
+                                </div>
+                                <div class="rep-kpi-value" id="group-kpi-avg-score">0 / 0</div>
+                                <div class="rep-kpi-sub" id="group-kpi-avg-pct">0% Class Avg.</div>
+                            </div>
+                        </div>
+
+                        <!-- Pass Rate -->
+                        <div class="rep-kpi-card">
+                            <div class="rep-kpi-icon cyan">
+                                <i class="feather icon-crosshair" style="font-size: 20px;"></i>
+                            </div>
+                            <div class="rep-kpi-body">
+                                <div class="rep-kpi-top">
+                                    <span class="rep-kpi-label">Pass Rate</span>
+                                </div>
+                                <div class="rep-kpi-value" id="group-kpi-pass-rate">0%</div>
+                                <div class="rep-kpi-sub" id="group-kpi-pass-sub">0 / 0 Passed</div>
+                            </div>
+                        </div>
+
+                        <!-- Highest / Lowest -->
+                        <div class="rep-kpi-card">
+                            <div class="rep-kpi-icon amber">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M7 16V4M7 4L3 8M7 4L11 8M17 8V20M17 20L13 16M17 20L21 16"/>
+                                </svg>
+                            </div>
+                            <div class="rep-kpi-body">
+                                <div class="rep-kpi-top">
+                                    <span class="rep-kpi-label">Highest / Lowest</span>
+                                </div>
+                                <div class="rep-kpi-value" id="group-kpi-high-low">0 / 0</div>
+                                <div class="rep-kpi-sub" id="group-kpi-top-student">Top Score: —</div>
+                            </div>
+                        </div>
+
+                        <!-- Avg. Time Taken -->
+                        <div class="rep-kpi-card">
+                            <div class="rep-kpi-icon green">
+                                <i class="feather icon-clock" style="font-size: 20px;"></i>
+                            </div>
+                            <div class="rep-kpi-body">
+                                <div class="rep-kpi-top">
+                                    <span class="rep-kpi-label">Avg. Time Taken</span>
+                                </div>
+                                <div class="rep-kpi-value" id="group-kpi-avg-time">0m 00s</div>
+                                <div class="rep-kpi-sub" id="group-kpi-allocated">Allocated: —</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Middle 2-Column Analytics -->
+                    <div class="rep-mid-grid">
+                        <div class="rep-panel-card">
+                            <h3 class="rep-panel-title">Score Distribution</h3>
+                            <div class="rep-dist-chart" id="group-score-distribution"></div>
+                        </div>
+
+                        <div class="rep-panel-card">
+                            <h3 class="rep-panel-title">Subject Average Performance</h3>
+                            <div id="group-subject-avg-list"></div>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Student Leaderboard & Breakdown Table -->
+                    <div class="rep-table-card">
+                        <div class="rep-table-headbar">
+                            <h3 class="rep-panel-title mb-0" id="group-leaderboard-heading">Student Leaderboard &amp; Breakdown (0 Students)</h3>
+                            <div class="d-flex flex-wrap align-items-center rep-no-print" style="gap: 6px;" id="group-row-filters">
+                                <button type="button" class="rep-status-filter-btn is-active" data-status="all">All</button>
+                                <button type="button" class="rep-status-filter-btn" data-status="passed">Passed</button>
+                                <button type="button" class="rep-status-filter-btn" data-status="failed">Needs Review</button>
+                                <button type="button" class="rep-status-filter-btn" data-status="pending">Not Completed</button>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table rep-q-table">
+                                <thead>
+                                    <tr>
+                                        <th>Rank</th>
+                                        <th style="min-width: 180px;">Student Name</th>
+                                        <th>Student ID</th>
+                                        <th>Score</th>
+                                        <th>Percentage</th>
+                                        <th>Accuracy</th>
+                                        <th>Time Taken</th>
+                                        <th>Status</th>
+                                        <th class="text-right">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="group-leaderboard-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            <!-- ==================== END GROUP REPORT VIEW ==================== -->
 
         </div>
     </div>
@@ -911,6 +1396,42 @@
         </div>
     </div>
 </div>
+
+<!-- Email Group Summary Modal -->
+<div class="modal fade" id="emailGroupSummaryModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content" style="border-radius: 14px;">
+            <div class="modal-header bg-primary text-white" style="border-top-left-radius: 14px; border-top-right-radius: 14px;">
+                <h5 class="modal-title text-white font-weight-bold">
+                    <i class="feather icon-mail mr-50"></i> Email Group Report Summary
+                </h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form id="emailGroupSummaryForm">
+                <div class="modal-body">
+                    <div class="alert alert-light border mb-2 py-75 px-1" id="group-email-modal-summary"></div>
+                    <div class="form-group">
+                        <label class="font-weight-bold" for="group-email-input">Recipient Email(s) <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="group-email-input" required placeholder="coordinator@school.org, head@school.org">
+                        <small class="text-muted">Enter one email or multiple comma-separated email addresses.</small>
+                    </div>
+                    <div class="form-group mb-0">
+                        <label class="font-weight-bold" for="group-email-note">Summary Note (Optional)</label>
+                        <textarea class="form-control" id="group-email-note" rows="3" placeholder="Add remarks or follow-up actions for this cohort assessment..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary font-weight-bold" id="btn-send-group-email">
+                        <i class="feather icon-send mr-25"></i> Send Summary + PDF
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 @endsection
 
 @push('scripts')
@@ -927,7 +1448,18 @@ document.addEventListener('DOMContentLoaded', function () {
         exportPdf: '{{ route("admin.reports.export-pdf") }}',
         emailParents: '{{ route("admin.reports.email-parents") }}',
         gradeBase: '{{ url("admin/reports/attempts") }}',
+        groupData: '{{ route("admin.reports.group.data") }}',
+        groupExportPdf: '{{ route("admin.reports.group.export-pdf") }}',
+        groupExportCsv: '{{ route("admin.reports.group.export-csv") }}',
+        groupEmailSummary: '{{ route("admin.reports.group.email-summary") }}',
     };
+
+    const btnModeIndividual = document.getElementById('btn-mode-individual');
+    const btnModeGroup = document.getElementById('btn-mode-group');
+    const individualViewEl = document.getElementById('rep-individual-view');
+    const groupViewEl = document.getElementById('rep-group-view');
+    const breadcrumbModeEl = document.getElementById('rep-breadcrumb-mode');
+    const pageSubtitleEl = document.getElementById('rep-page-subtitle');
 
     const selectStudent = document.getElementById('select-student');
     const selectAttempt = document.getElementById('select-attempt');
@@ -949,7 +1481,10 @@ document.addEventListener('DOMContentLoaded', function () {
     const tbody = document.getElementById('rep-questions-tbody');
 
     let state = @json($initialState);
+    let groupState = @json($initialGroupState);
+    let currentMode = @json($initialMode ?? 'individual');
     let currentRowStatusFilter = 'all';
+    let currentGroupStatusFilter = 'all';
 
     function renderSafeTextHtml(raw) {
         const str = String(raw || '').trim();
@@ -983,7 +1518,9 @@ document.addEventListener('DOMContentLoaded', function () {
     function renderAll() {
         renderSelectors();
         renderReport();
-        syncUrlParams();
+        if (currentMode === 'individual') {
+            syncUrlParams();
+        }
     }
 
     function renderSelectors() {
@@ -1194,14 +1731,32 @@ document.addEventListener('DOMContentLoaded', function () {
     function syncUrlParams() {
         if (!window.history || !window.history.replaceState) return;
         const url = new URL(window.location.href);
-        const f = state.filters || {};
-        ['class_id', 'paper_id', 'student_id', 'attempt_id'].forEach(k => {
-            if (f[k]) {
-                url.searchParams.set(k, f[k]);
+        if (currentMode === 'group') {
+            url.searchParams.set('mode', 'group');
+            const gf = groupState.filters || {};
+            if (gf.class_id) {
+                url.searchParams.set('class_id', gf.class_id);
             } else {
-                url.searchParams.delete(k);
+                url.searchParams.delete('class_id');
             }
-        });
+            if (gf.paper_id) {
+                url.searchParams.set('paper_id', gf.paper_id);
+            } else {
+                url.searchParams.delete('paper_id');
+            }
+            url.searchParams.delete('student_id');
+            url.searchParams.delete('attempt_id');
+        } else {
+            url.searchParams.delete('mode');
+            const f = state.filters || {};
+            ['class_id', 'paper_id', 'student_id', 'attempt_id'].forEach(k => {
+                if (f[k]) {
+                    url.searchParams.set(k, f[k]);
+                } else {
+                    url.searchParams.delete(k);
+                }
+            });
+        }
         window.history.replaceState({}, '', url.toString());
     }
 
@@ -1415,7 +1970,397 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
+    // ==================== GROUP REPORT LOGIC ====================
+    const groupSelectClass = document.getElementById('group-select-class');
+    const groupSelectPaper = document.getElementById('group-select-paper');
+    const printGroupClassLabel = document.getElementById('print-group-class-label');
+    const printGroupTestLabel = document.getElementById('print-group-test-label');
+    const groupMetaLine = document.getElementById('group-meta-line');
+    const groupEmptyStateEl = document.getElementById('group-empty-state');
+    const groupEmptyTitleEl = document.getElementById('group-empty-title');
+    const groupEmptyDescEl = document.getElementById('group-empty-desc');
+    const groupReportContentEl = document.getElementById('group-report-content');
+    const groupLeaderboardTbody = document.getElementById('group-leaderboard-tbody');
+
+    const btnGroupExportPdf = document.getElementById('btn-group-export-pdf');
+    const btnGroupPrint = document.getElementById('btn-group-print-report');
+    const btnGroupExportCsv = document.getElementById('btn-group-export-csv');
+    const btnGroupEmailSummary = document.getElementById('btn-group-email-summary');
+
+    function setReportMode(mode, skipFetch = false) {
+        currentMode = mode === 'group' ? 'group' : 'individual';
+        const isGroup = currentMode === 'group';
+
+        btnModeIndividual.classList.toggle('is-active', !isGroup);
+        btnModeIndividual.setAttribute('aria-selected', isGroup ? 'false' : 'true');
+        btnModeGroup.classList.toggle('is-active', isGroup);
+        btnModeGroup.setAttribute('aria-selected', isGroup ? 'true' : 'false');
+
+        individualViewEl.classList.toggle('d-none', isGroup);
+        groupViewEl.classList.toggle('d-none', !isGroup);
+
+        breadcrumbModeEl.textContent = isGroup ? 'Group Report' : 'Individual Report';
+        pageSubtitleEl.textContent = isGroup
+            ? 'Analyze cohort performance, score distribution, subject averages, and class rankings'
+            : 'Generate, review, grade, print, and share individual student assessment reports';
+
+        if (isGroup && !skipFetch) {
+            renderGroupAll();
+        } else {
+            syncUrlParams();
+        }
+    }
+
+    function renderGroupAll() {
+        renderGroupSelectors();
+        renderGroupReport();
+        if (currentMode === 'group') {
+            syncUrlParams();
+        }
+    }
+
+    function renderGroupSelectors() {
+        const groups = groupState.groups || [];
+        const selectedClassId = String(groupState.filters?.class_id ?? '');
+        groupSelectClass.innerHTML = '';
+
+        if (groups.length === 0) {
+            const opt = document.createElement('option');
+            opt.value = '';
+            opt.textContent = 'No groups found';
+            groupSelectClass.appendChild(opt);
+            groupSelectClass.disabled = true;
+        } else {
+            groupSelectClass.disabled = false;
+            groups.forEach(g => {
+                const opt = document.createElement('option');
+                opt.value = String(g.id);
+                opt.textContent = g.display_label;
+                if (String(g.id) === selectedClassId) {
+                    opt.selected = true;
+                }
+                groupSelectClass.appendChild(opt);
+            });
+        }
+
+        const papers = groupState.papers || [];
+        const selectedPaperId = String(groupState.filters?.paper_id ?? '');
+        groupSelectPaper.innerHTML = '';
+
+        if (papers.length === 0) {
+            const opt = document.createElement('option');
+            opt.value = '';
+            opt.textContent = 'No assessments found';
+            groupSelectPaper.appendChild(opt);
+            groupSelectPaper.disabled = true;
+        } else {
+            groupSelectPaper.disabled = false;
+            papers.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = String(p.id);
+                opt.textContent = p.display_label;
+                if (String(p.id) === selectedPaperId) {
+                    opt.selected = true;
+                }
+                groupSelectPaper.appendChild(opt);
+            });
+        }
+
+        if (printGroupClassLabel) {
+            printGroupClassLabel.textContent = groupSelectClass.options[groupSelectClass.selectedIndex]?.textContent || '';
+        }
+        if (printGroupTestLabel) {
+            printGroupTestLabel.textContent = groupSelectPaper.options[groupSelectPaper.selectedIndex]?.textContent || '';
+        }
+    }
+
+    function renderGroupReport() {
+        const report = groupState.report;
+        const hasCompleted = Boolean(report && report.kpis && report.kpis.has_completed);
+
+        btnGroupExportPdf.disabled = !hasCompleted;
+        btnGroupPrint.disabled = !hasCompleted;
+        btnGroupExportCsv.disabled = !hasCompleted;
+        btnGroupEmailSummary.disabled = !hasCompleted;
+
+        if (!report || !hasCompleted) {
+            groupReportContentEl.classList.add('d-none');
+            groupEmptyStateEl.classList.remove('d-none');
+            const groupLabel = report?.group?.name || 'this group';
+            const paperLabel = report?.paper?.title || 'the selected assessment';
+            groupEmptyTitleEl.textContent = `No Completed Submissions Yet for ${groupLabel}`;
+            groupEmptyDescEl.textContent = `Once students in ${groupLabel} complete "${paperLabel}", group KPIs, score distribution, and rankings will appear here.`;
+            groupMetaLine.textContent = report?.paper
+                ? `Completed: ${report.paper.completed_at_fmt}  |  Total Marks: ${report.paper.total_marks}`
+                : 'No assessment selected.';
+            return;
+        }
+
+        groupEmptyStateEl.classList.add('d-none');
+        groupReportContentEl.classList.remove('d-none');
+
+        const { group, paper, kpis } = report;
+        groupMetaLine.textContent = `Completed: ${paper.completed_at_fmt}  |  Total Marks: ${paper.total_marks}`;
+
+        // KPI Cards
+        document.getElementById('group-kpi-avg-score').textContent = `${kpis.avg_score} / ${kpis.max_score}`;
+        document.getElementById('group-kpi-avg-pct').textContent = `${kpis.avg_percentage}% Class Avg.`;
+
+        const deltaWrap = document.getElementById('group-kpi-delta-wrap');
+        const deltaPill = document.getElementById('group-kpi-delta-pill');
+        const deltaLabel = document.getElementById('group-kpi-delta-label');
+        if (kpis.delta_text) {
+            deltaWrap.classList.remove('d-none');
+            deltaPill.textContent = kpis.delta_text;
+            deltaPill.className = 'rep-delta-pill ' + (kpis.delta_positive === true ? 'is-up' : (kpis.delta_positive === false ? 'is-down' : 'is-flat'));
+            deltaLabel.textContent = kpis.delta_label || 'vs Last Test';
+        } else {
+            deltaWrap.classList.add('d-none');
+        }
+
+        document.getElementById('group-kpi-pass-rate').textContent = `${kpis.pass_rate}%`;
+        document.getElementById('group-kpi-pass-sub').textContent = kpis.pass_subtext;
+
+        document.getElementById('group-kpi-high-low').textContent = `${kpis.highest_score} / ${kpis.lowest_score}`;
+        document.getElementById('group-kpi-top-student').textContent = kpis.top_student_subtext;
+
+        document.getElementById('group-kpi-avg-time').textContent = kpis.avg_time_short;
+        document.getElementById('group-kpi-allocated').textContent = paper.allocated_label;
+
+        // Score Distribution Column Chart
+        const distContainer = document.getElementById('group-score-distribution');
+        const buckets = report.score_distribution || [];
+        if (buckets.length === 0) {
+            distContainer.innerHTML = '<div class="text-muted font-small-3">No distribution data available.</div>';
+        } else {
+            distContainer.innerHTML = `
+                <div class="rep-dist-grid">
+                    <div class="rep-dist-gridline"></div>
+                    <div class="rep-dist-gridline"></div>
+                    <div class="rep-dist-gridline"></div>
+                    <div class="rep-dist-gridline"></div>
+                    <div class="rep-dist-gridline"></div>
+                </div>
+                <div class="rep-dist-bars">
+                    ${buckets.map(b => `
+                        <div class="rep-dist-col">
+                            <span class="rep-dist-count">${b.count}</span>
+                            <div class="rep-dist-bar ${b.count === 0 ? 'is-empty' : ''}" style="height: ${b.count > 0 ? Math.max(8, b.height_pct) : 3}%;" title="${escapeHtml(b.label)}: ${b.count} students"></div>
+                        </div>
+                    `).join('')}
+                </div>
+                <div class="rep-dist-labels">
+                    ${buckets.map(b => `<span class="rep-dist-label">${escapeHtml(b.label)}</span>`).join('')}
+                </div>
+            `;
+        }
+
+        // Subject Average Performance
+        const subAvgContainer = document.getElementById('group-subject-avg-list');
+        const subAvgs = report.subject_average_performance || [];
+        if (subAvgs.length === 0) {
+            subAvgContainer.innerHTML = '<div class="text-muted font-small-3">No subject average data available for this assessment.</div>';
+        } else {
+            subAvgContainer.innerHTML = subAvgs.map(item => `
+                <div class="rep-subavg-row">
+                    <div class="rep-subavg-head">
+                        <span class="rep-subavg-label" title="${escapeHtml(item.label)}">${escapeHtml(item.label)}</span>
+                        <span class="rep-pct-text rep-text-${escapeHtml(item.color_tier)}">${item.percentage}%</span>
+                    </div>
+                    <div class="rep-progress-track">
+                        <div class="rep-progress-fill rep-fill-${escapeHtml(item.color_tier)}" style="width: ${item.percentage}%;"></div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Leaderboard Heading & Table
+        document.getElementById('group-leaderboard-heading').textContent =
+            `Student Leaderboard & Breakdown (${group.student_count} ${group.student_count === 1 ? 'Student' : 'Students'})`;
+
+        renderGroupLeaderboard();
+    }
+
+    function renderGroupLeaderboard() {
+        const allRows = groupState.report?.leaderboard || [];
+        const rows = allRows.filter(r => {
+            if (currentGroupStatusFilter === 'all') return true;
+            if (currentGroupStatusFilter === 'pending') {
+                return r.status_key === 'in_progress' || r.status_key === 'not_started';
+            }
+            return r.status_key === currentGroupStatusFilter;
+        });
+
+        if (rows.length === 0) {
+            groupLeaderboardTbody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-muted">No students match the selected filter.</td></tr>';
+            return;
+        }
+
+        groupLeaderboardTbody.innerHTML = rows.map(r => `
+            <tr>
+                <td class="font-weight-bold">${escapeHtml(r.rank_display)}</td>
+                <td class="font-weight-bold">${escapeHtml(r.student_name)}</td>
+                <td>${escapeHtml(r.student_code)}</td>
+                <td class="font-weight-bold">${escapeHtml(r.score_display)}</td>
+                <td>${escapeHtml(r.percentage_text)}</td>
+                <td>${escapeHtml(r.accuracy_text)}</td>
+                <td>${escapeHtml(r.time_short)}</td>
+                <td><span class="rep-status-pill ${escapeHtml(r.status_key)}">${escapeHtml(r.status_label)}</span></td>
+                <td class="text-right">
+                    ${r.attempt_id
+                        ? `<button type="button" class="rep-action-link group-view-student-report" data-student-id="${r.student_id}" data-attempt-id="${r.attempt_id}">View Report</button>`
+                        : '<span class="text-muted font-small-2">—</span>'}
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    async function fetchGroupReport(overrides = {}) {
+        const params = {
+            class_id: overrides.class_id !== undefined ? overrides.class_id : groupSelectClass.value,
+            paper_id: overrides.paper_id !== undefined ? overrides.paper_id : groupSelectPaper.value,
+        };
+
+        groupSelectClass.disabled = true;
+        groupSelectPaper.disabled = true;
+
+        try {
+            const res = await axios.get(ROUTES.groupData, { params });
+            if (res.data.success) {
+                groupState = res.data;
+                renderGroupAll();
+            } else {
+                renderGroupSelectors();
+            }
+        } catch (err) {
+            renderGroupSelectors();
+            Swal.fire({
+                icon: 'error',
+                title: 'Failed to Load Group Report',
+                text: err.response?.data?.message || 'Unable to fetch live group report data.',
+                confirmButtonClass: 'btn btn-primary',
+                buttonsStyling: false,
+            });
+        }
+    }
+
+    // Mode Switcher Listeners
+    btnModeIndividual.addEventListener('click', () => {
+        if (currentMode !== 'individual') {
+            setReportMode('individual');
+            renderAll();
+        }
+    });
+
+    btnModeGroup.addEventListener('click', () => {
+        if (currentMode !== 'group') {
+            setReportMode('group');
+            if (groupSelectPaper.value) {
+                fetchGroupReport();
+            }
+        }
+    });
+
+    // Group Selector & Filter Listeners
+    groupSelectClass.addEventListener('change', () => fetchGroupReport({ class_id: groupSelectClass.value, paper_id: '' }));
+    groupSelectPaper.addEventListener('change', () => fetchGroupReport({ class_id: groupSelectClass.value, paper_id: groupSelectPaper.value }));
+
+    document.getElementById('group-row-filters').addEventListener('click', function (e) {
+        const btn = e.target.closest('.rep-status-filter-btn');
+        if (!btn) return;
+        currentGroupStatusFilter = btn.dataset.status || 'all';
+        this.querySelectorAll('.rep-status-filter-btn').forEach(b => b.classList.toggle('is-active', b === btn));
+        renderGroupLeaderboard();
+    });
+
+    // Group Leaderboard -> View Individual Student Report
+    groupLeaderboardTbody.addEventListener('click', function (e) {
+        const btn = e.target.closest('.group-view-student-report');
+        if (!btn) return;
+        const studentId = btn.dataset.studentId;
+        const attemptId = btn.dataset.attemptId;
+        if (!studentId || !attemptId) return;
+
+        setReportMode('individual', true);
+        fetchLiveReport({ class_id: '', paper_id: '', student_id: studentId, attempt_id: attemptId });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    // Group Action Buttons
+    btnGroupExportPdf.addEventListener('click', function () {
+        const paperId = groupState.report?.paper?.id;
+        const classId = groupState.filters?.class_id || 'all';
+        if (!paperId) return;
+        window.location.href = `${ROUTES.groupExportPdf}?class_id=${encodeURIComponent(classId)}&paper_id=${encodeURIComponent(paperId)}`;
+    });
+
+    btnGroupExportCsv.addEventListener('click', function () {
+        const paperId = groupState.report?.paper?.id;
+        const classId = groupState.filters?.class_id || 'all';
+        if (!paperId) return;
+        window.location.href = `${ROUTES.groupExportCsv}?class_id=${encodeURIComponent(classId)}&paper_id=${encodeURIComponent(paperId)}`;
+    });
+
+    btnGroupPrint.addEventListener('click', function () {
+        window.print();
+    });
+
+    btnGroupEmailSummary.addEventListener('click', function () {
+        if (!groupState.report) return;
+        const { group, paper, kpis } = groupState.report;
+        document.getElementById('group-email-modal-summary').innerHTML = `
+            <div><strong>Group:</strong> ${escapeHtml(group.display_label)}</div>
+            <div><strong>Assessment:</strong> ${escapeHtml(paper.title)}</div>
+            <div><strong>Class Average:</strong> ${escapeHtml(kpis.avg_score)} / ${escapeHtml(kpis.max_score)} (${escapeHtml(kpis.avg_percentage)}%)</div>
+            <div><strong>Pass Rate:</strong> ${escapeHtml(kpis.pass_rate)}% (${escapeHtml(kpis.pass_subtext)})</div>
+        `;
+        document.getElementById('group-email-input').value = '';
+        document.getElementById('group-email-note').value = '';
+        $('#emailGroupSummaryModal').modal('show');
+    });
+
+    document.getElementById('emailGroupSummaryForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const paperId = groupState.report?.paper?.id;
+        const classId = groupState.filters?.class_id || 'all';
+        if (!paperId) return;
+
+        const btn = document.getElementById('btn-send-group-email');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="feather icon-loader mr-25"></i> Sending...';
+
+        try {
+            const res = await axios.post(ROUTES.groupEmailSummary, {
+                class_id: classId,
+                paper_id: paperId,
+                email: document.getElementById('group-email-input').value.trim(),
+                custom_note: document.getElementById('group-email-note').value.trim(),
+            });
+            $('#emailGroupSummaryModal').modal('hide');
+            Swal.fire({
+                icon: 'success',
+                title: 'Summary Sent!',
+                text: res.data.message || 'Group report summary emailed successfully.',
+                confirmButtonClass: 'btn btn-primary',
+                buttonsStyling: false,
+            });
+        } catch (err) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Email Failed',
+                text: err.response?.data?.message || 'Unable to send group summary email.',
+                confirmButtonClass: 'btn btn-primary',
+                buttonsStyling: false,
+            });
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="feather icon-send mr-25"></i> Send Summary + PDF';
+        }
+    });
+
     renderAll();
+    renderGroupAll();
+    setReportMode(currentMode, true);
 });
 </script>
 @endpush

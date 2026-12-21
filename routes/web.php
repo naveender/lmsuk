@@ -279,13 +279,18 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
     Route::post('admin/courses/{course}/media/add', [\App\Http\Controllers\Admin\CourseController::class, 'addMedia'])->name('admin.courses.media.add');
     Route::delete('admin/courses/{course}/media/remove/{media_file}', [\App\Http\Controllers\Admin\CourseController::class, 'removeMedia'])->name('admin.courses.media.remove');
 
-    // Reports ("Create a Report" — Individual Student Report)
+    // Reports ("Create a Report" — Individual & Group Reports)
     Route::get('admin/reports', [AdminReportController::class, 'index'])->name('admin.reports.index');
     Route::get('admin/reports/data', [AdminReportController::class, 'fetchData'])->name('admin.reports.data');
     Route::post('admin/reports/regrade', [AdminReportController::class, 'regrade'])->name('admin.reports.regrade');
     Route::post('admin/reports/attempts/{attempt}/grade-question', [AdminReportController::class, 'gradeQuestion'])->name('admin.reports.grade-question');
     Route::get('admin/reports/export-pdf', [AdminReportController::class, 'exportPdf'])->name('admin.reports.export-pdf');
     Route::post('admin/reports/email-parents', [AdminReportController::class, 'emailParents'])->name('admin.reports.email-parents');
+
+    Route::get('admin/reports/group/data', [AdminReportController::class, 'fetchGroupData'])->name('admin.reports.group.data');
+    Route::get('admin/reports/group/export-pdf', [AdminReportController::class, 'exportGroupPdf'])->name('admin.reports.group.export-pdf');
+    Route::get('admin/reports/group/export-csv', [AdminReportController::class, 'exportGroupCsv'])->name('admin.reports.group.export-csv');
+    Route::post('admin/reports/group/email-summary', [AdminReportController::class, 'emailGroupSummary'])->name('admin.reports.group.email-summary');
 });
 
 // Student

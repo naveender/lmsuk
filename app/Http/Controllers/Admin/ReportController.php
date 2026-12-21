@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Mail\GroupReportMail;
 use App\Mail\StudentReportMail;
 use App\Models\Classes;
 use App\Models\Paper;
 use App\Models\PaperAttempt;
 use App\Models\User;
+use App\Services\GroupReportPdfGenerator;
+use App\Services\GroupReportService;
 use App\Services\StudentReportPdfGenerator;
 use App\Services\StudentReportService;
 use Illuminate\Http\Request;
@@ -17,16 +20,27 @@ use Illuminate\Support\Facades\Mail;
 class ReportController extends Controller
 {
     /**
-     * Display the Create a Report (Individual Student Report) page.
+     * Display the Create a Report (Individual & Group Report) page.
      */
     public function index(Request $request)
     {
         $classes = Classes::where('is_active', true)->orderBy('name')->get(['id', 'name']);
         $papers = Paper::orderBy('title')->get(['id', 'title', 'type', 'class_id', 'subject_id']);
 
+        $initialMode = $request->input('mode') === 'group' ? 'group' : 'individual';
         $initialState = $this->resolveSelectorState($request);
+        $initialGroupState = GroupReportService::resolveGroupState(
+            $request->input('group_class_id') ?? $request->input('class_id'),
+            $request->filled('paper_id') ? (int) $request->input('paper_id') : null
+        );
 
-        return view('admin.reports.create', compact('classes', 'papers', 'initialState'));
+        return view('admin.reports.create', compact(
+            'classes',
+            'papers',
+            'initialMode',
+            'initialState',
+            'initialGroupState'
+        ));
     }
 
     /**
@@ -153,6 +167,190 @@ class ReportController extends Controller
                 'message' => 'Unable to send email right now. Please verify your SMTP configuration in System Configs.',
             ], 500);
         }
+    }
+
+    /**
+     * AJAX: Fetch real-time Group Report selector options, analytics, and leaderboard.
+     */
+    public function fetchGroupData(Request $request)
+    {
+        $classKey = $request->filled('class_id') ? (string) $request->input('class_id') : null;
+        $paperId = $request->filled('paper_id') ? (int) $request->input('paper_id') : null;
+
+        $state = GroupReportService::resolveGroupState($classKey, $paperId);
+
+        return response()->json(array_merge(['success' => true], $state));
+    }
+
+    /**
+     * Download the Group Assessment Report as a PDF document.
+     */
+    public function exportGroupPdf(Request $request)
+    {
+        $validated = $request->validate([
+            'paper_id' => 'required|integer|exists:papers,id',
+            'class_id' => 'nullable|string|max:32',
+        ]);
+
+        $state = GroupReportService::resolveGroupState(
+            $validated['class_id'] ?? null,
+            (int) $validated['paper_id']
+        );
+        $report = $state['report'];
+
+        if (! $report) {
+            abort(404, 'Group report data not found.');
+        }
+
+        $pdfBytes = GroupReportPdfGenerator::generate($report);
+        $safeGroup = preg_replace('/[^A-Za-z0-9_\-]/', '_', (string) ($report['group']['name'] ?? 'Group')) ?: 'Group';
+        $safePaper = preg_replace('/[^A-Za-z0-9_\-]/', '_', (string) ($report['paper']['title'] ?? 'Report')) ?: 'Report';
+        $filename = "Group_Report_{$safeGroup}_{$safePaper}.pdf";
+
+        return response($pdfBytes, 200, [
+            'Content-Type'        => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            'Cache-Control'       => 'no-store, no-cache, must-revalidate',
+        ]);
+    }
+
+    /**
+     * Download the Group Assessment Report leaderboard as a CSV spreadsheet.
+     */
+    public function exportGroupCsv(Request $request)
+    {
+        $validated = $request->validate([
+            'paper_id' => 'required|integer|exists:papers,id',
+            'class_id' => 'nullable|string|max:32',
+        ]);
+
+        $state = GroupReportService::resolveGroupState(
+            $validated['class_id'] ?? null,
+            (int) $validated['paper_id']
+        );
+        $report = $state['report'];
+
+        if (! $report) {
+            abort(404, 'Group report data not found.');
+        }
+
+        $safeGroup = preg_replace('/[^A-Za-z0-9_\-]/', '_', (string) ($report['group']['name'] ?? 'Group')) ?: 'Group';
+        $safePaper = preg_replace('/[^A-Za-z0-9_\-]/', '_', (string) ($report['paper']['title'] ?? 'Report')) ?: 'Report';
+        $filename = "Group_Report_{$safeGroup}_{$safePaper}.csv";
+
+        $handle = fopen('php://temp', 'r+');
+        fwrite($handle, "\xEF\xBB\xBF");
+        fputcsv($handle, [
+            'Rank',
+            'Student Name',
+            'Student ID',
+            'Score',
+            'Max Marks',
+            'Percentage',
+            'Accuracy',
+            'Time Taken',
+            'Status',
+        ]);
+
+        foreach ($report['leaderboard'] ?? [] as $row) {
+            fputcsv($handle, [
+                $this->sanitizeCsvCell((string) $row['rank_display']),
+                $this->sanitizeCsvCell((string) $row['student_name']),
+                $this->sanitizeCsvCell((string) $row['student_code']),
+                $row['score_earned'] !== null ? StudentReportService::formatNumber((float) $row['score_earned']) : '—',
+                StudentReportService::formatNumber((float) ($row['score_max'] ?? 0)),
+                $this->sanitizeCsvCell((string) $row['percentage_text']),
+                $this->sanitizeCsvCell((string) $row['accuracy_text']),
+                $this->sanitizeCsvCell((string) $row['time_short']),
+                $this->sanitizeCsvCell((string) $row['status_label']),
+            ]);
+        }
+
+        rewind($handle);
+        $csv = stream_get_contents($handle) ?: '';
+        fclose($handle);
+
+        return response($csv, 200, [
+            'Content-Type'        => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            'Cache-Control'       => 'no-store, no-cache, must-revalidate',
+        ]);
+    }
+
+    /**
+     * Send the Group Assessment Report summary with PDF attachment via email.
+     */
+    public function emailGroupSummary(Request $request)
+    {
+        $validated = $request->validate([
+            'paper_id'    => 'required|integer|exists:papers,id',
+            'class_id'    => 'nullable|string|max:32',
+            'email'       => 'required|string|max:1000',
+            'custom_note' => 'nullable|string|max:2000',
+        ]);
+
+        $recipients = array_values(array_filter(array_map('trim', explode(',', $validated['email']))));
+        if (empty($recipients)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Please enter at least one valid recipient email address.',
+            ], 422);
+        }
+
+        foreach ($recipients as $addr) {
+            if (! filter_var($addr, FILTER_VALIDATE_EMAIL)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Invalid email address: {$addr}",
+                ], 422);
+            }
+        }
+
+        $state = GroupReportService::resolveGroupState(
+            $validated['class_id'] ?? null,
+            (int) $validated['paper_id']
+        );
+        $report = $state['report'];
+
+        if (! $report) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Group report data could not be loaded for this assessment.',
+            ], 422);
+        }
+
+        try {
+            Mail::to($recipients)->send(new GroupReportMail($report, $validated['custom_note'] ?? null));
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Group report summary emailed successfully to ' . implode(', ', $recipients) . '.',
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('Failed to email group assessment report', [
+                'paper_id' => $validated['paper_id'],
+                'class_id' => $validated['class_id'] ?? null,
+                'error'    => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Unable to send email right now. Please verify your SMTP configuration in System Configs.',
+            ], 500);
+        }
+    }
+
+    private function sanitizeCsvCell(string $value): string
+    {
+        $trimmed = ltrim($value);
+        if ($trimmed !== '' && in_array($trimmed[0], ['=', '+', '@', "\t", "\r"], true)) {
+            return "'" . $value;
+        }
+        if ($trimmed !== '' && $trimmed[0] === '-' && ! is_numeric($trimmed)) {
+            return "'" . $value;
+        }
+
+        return $value;
     }
 
     /**

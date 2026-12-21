@@ -1,5 +1,6 @@
 <?php
 
+use App\Mail\GroupReportMail;
 use App\Mail\StudentReportMail;
 use App\Models\Classes;
 use App\Models\Paper;
@@ -229,6 +230,10 @@ test('non-admin users cannot access create report endpoints', function () {
     $this->actingAs($student)->getJson(route('admin.reports.data'))->assertStatus(403);
     $this->actingAs($student)->postJson(route('admin.reports.regrade'), ['attempt_id' => 1])->assertStatus(403);
     $this->actingAs($student)->postJson(route('admin.reports.email-parents'), ['attempt_id' => 1, 'email' => 'x@example.com'])->assertStatus(403);
+    $this->actingAs($student)->getJson(route('admin.reports.group.data'))->assertStatus(403);
+    $this->actingAs($student)->get(route('admin.reports.group.export-pdf', ['paper_id' => 1]))->assertStatus(403);
+    $this->actingAs($student)->get(route('admin.reports.group.export-csv', ['paper_id' => 1]))->assertStatus(403);
+    $this->actingAs($student)->postJson(route('admin.reports.group.email-summary'), ['paper_id' => 1, 'email' => 'x@example.com'])->assertStatus(403);
 });
 
 test('admin can view create report page and fetch real-time individual student report data', function () {
@@ -347,6 +352,94 @@ test('admin can export valid pdf and email report to parents', function () {
     Mail::assertSent(StudentReportMail::class, function (StudentReportMail $mail) {
         return $mail->hasTo('parent.mercer@example.com')
             && $mail->customNote === 'Great progress on vocabulary!'
+            && count($mail->attachments()) === 1;
+    });
+});
+
+test('admin can view group report mode and fetch live group kpis, distribution, and leaderboard', function () {
+    $admin = User::factory()->create(['role' => 'admin', 'username' => 'rep_admin_group']);
+    $data = buildSampleReportScenario();
+
+    $pageResponse = $this->actingAs($admin)->get(route('admin.reports.index', [
+        'mode'     => 'group',
+        'class_id' => $data['class']->id,
+        'paper_id' => $data['paper']->id,
+    ]));
+
+    $pageResponse->assertStatus(200);
+    $pageResponse->assertSee('Individual Report');
+    $pageResponse->assertSee('Group Report');
+    $pageResponse->assertSee('Score Distribution');
+    $pageResponse->assertSee('Subject Average Performance');
+    $pageResponse->assertSee('Student Leaderboard');
+
+    $jsonRes = $this->actingAs($admin)->getJson(route('admin.reports.group.data', [
+        'class_id' => $data['class']->id,
+        'paper_id' => $data['paper']->id,
+    ]));
+
+    $jsonRes->assertStatus(200);
+    $payload = $jsonRes->json();
+
+    expect($payload['success'])->toBeTrue();
+    expect($payload['report']['group']['name'])->toBe('Grade 9A');
+    expect($payload['report']['group']['student_count'])->toBe(2);
+    expect($payload['report']['kpis']['has_completed'])->toBeTrue();
+    expect($payload['report']['kpis']['avg_score'])->toBe('9.8');
+    expect($payload['report']['kpis']['max_score'])->toBe('12');
+    expect($payload['report']['kpis']['pass_rate'])->toBe(100);
+    expect($payload['report']['kpis']['highest_score'])->toBe('11');
+    expect($payload['report']['kpis']['lowest_score'])->toBe('8.5');
+    expect($payload['report']['kpis']['top_student_subtext'])->toBe('Top Score: Samira Khan (11/12)');
+    expect($payload['report']['score_distribution'])->toHaveCount(5);
+    expect(collect($payload['report']['score_distribution'])->sum('count'))->toBe(2);
+    expect($payload['report']['leaderboard'])->toHaveCount(2);
+    expect($payload['report']['leaderboard'][0]['student_name'])->toBe('Samira Khan');
+    expect($payload['report']['leaderboard'][0]['rank_display'])->toBe('#1');
+    expect($payload['report']['leaderboard'][1]['student_name'])->toBe('Alex Mercer');
+    expect($payload['report']['leaderboard'][1]['rank_display'])->toBe('#2');
+});
+
+test('admin can export group report pdf, csv, and email summary', function () {
+    Mail::fake();
+    $admin = User::factory()->create(['role' => 'admin', 'username' => 'rep_admin_group_export']);
+    $data = buildSampleReportScenario();
+
+    $pdfRes = $this->actingAs($admin)->get(route('admin.reports.group.export-pdf', [
+        'class_id' => $data['class']->id,
+        'paper_id' => $data['paper']->id,
+    ]));
+
+    $pdfRes->assertStatus(200);
+    $pdfRes->assertHeader('Content-Type', 'application/pdf');
+    $pdfBytes = $pdfRes->getContent();
+    expect($pdfBytes)->toStartWith('%PDF-1.4');
+    expect($pdfBytes)->toContain('Group Assessment Report');
+    expect($pdfBytes)->toContain('%%EOF');
+
+    $csvRes = $this->actingAs($admin)->get(route('admin.reports.group.export-csv', [
+        'class_id' => $data['class']->id,
+        'paper_id' => $data['paper']->id,
+    ]));
+
+    $csvRes->assertStatus(200);
+    expect($csvRes->headers->get('Content-Type'))->toContain('text/csv');
+    $csvContent = $csvRes->getContent();
+    expect($csvContent)->toContain('Samira Khan');
+    expect($csvContent)->toContain('Alex Mercer');
+
+    $mailRes = $this->actingAs($admin)->postJson(route('admin.reports.group.email-summary'), [
+        'class_id'    => (string) $data['class']->id,
+        'paper_id'    => $data['paper']->id,
+        'email'       => 'principal@example.com, coordinator@example.com',
+        'custom_note' => 'Cohort summary attached.',
+    ]);
+
+    $mailRes->assertStatus(200);
+    Mail::assertSent(GroupReportMail::class, function (GroupReportMail $mail) {
+        return $mail->hasTo('principal@example.com')
+            && $mail->hasTo('coordinator@example.com')
+            && $mail->customNote === 'Cohort summary attached.'
             && count($mail->attachments()) === 1;
     });
 });
