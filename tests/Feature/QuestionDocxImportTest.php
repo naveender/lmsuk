@@ -387,3 +387,64 @@ test('docx question import slices images correctly to avoid duplicates', functio
     expect($dbQuestion->images)->toBeNull(); // Should be null because it was a single image, sliced out of images to avoid duplication
     Storage::disk('public')->assertExists($dbQuestion->image);
 });
+
+test('admin can preview docx questions, edit options and switch type before staging import', function () {
+    Storage::fake('public');
+    $admin = User::factory()->create(['role' => 'admin', 'username' => 'admin_docx_preview_edit']);
+    $subject = Subject::create(['title' => 'Maths', 'is_active' => true]);
+
+    $docxPath = createDummyDocx('Original DOCX question?');
+    $file = new UploadedFile($docxPath, 'preview_edit.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', null, true);
+
+    $parseRes = $this->actingAs($admin)
+        ->postJson(route('admin.questions.import-parse'), [
+            'file' => $file,
+            'subject_id' => $subject->id,
+        ]);
+
+    $parseRes->assertStatus(200);
+    $parsed = $parseRes->json();
+    expect($parsed['source_format'])->toBe('docx');
+    expect($parsed['questions'])->toHaveCount(1);
+    expect($parsed['questions'][0]['title'])->toContain('Original DOCX question?');
+    expect($parsed['questions'][0]['images'])->toHaveCount(1);
+
+    $token = $parsed['import_token'];
+    $q = $parsed['questions'][0];
+    $q['title'] = 'Select all even numbers (edited)';
+    $q['type'] = 'multiple_choice';
+    $q['options'] = [
+        ['option_text' => '1', 'is_correct' => false, 'option_image' => null, 'letter' => 'A'],
+        ['option_text' => '2', 'is_correct' => true, 'option_image' => null, 'letter' => 'B'],
+        ['option_text' => '4', 'is_correct' => true, 'option_image' => null, 'letter' => 'C'],
+    ];
+    // Include an unsafe path in images to verify sanitization strips it while keeping the extracted valid path
+    $q['images'][] = '../../evil/path.png';
+
+    $this->actingAs($admin)
+        ->postJson(route('admin.questions.import-stage'), [
+            'import_token' => $token,
+            'subject_id' => $subject->id,
+            'questions' => [$q],
+        ])
+        ->assertStatus(200)
+        ->assertJson(['success' => true, 'total_rows' => 1]);
+
+    $this->actingAs($admin)
+        ->postJson(route('admin.questions.import-process'), [
+            'import_token' => $token,
+            'offset' => 0,
+            'limit' => 10,
+        ])
+        ->assertStatus(200)
+        ->assertJsonPath('results.success_count', 1)
+        ->assertJsonPath('results.completed', true);
+
+    $saved = Question::with('options')->where('title', 'Select all even numbers (edited)')->first();
+    expect($saved)->not->toBeNull();
+    expect($saved->type)->toBe('multiple_choice');
+    expect($saved->image)->not->toBeNull();
+    expect($saved->images)->toBeNull();
+    expect($saved->options)->toHaveCount(3);
+    expect($saved->options->where('is_correct', true))->toHaveCount(2);
+});

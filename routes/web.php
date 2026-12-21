@@ -191,6 +191,8 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
     Route::post('admin/questions/upload-image', [AdminQuestionController::class, 'uploadImage'])->name('admin.questions.upload-image');
     Route::get('admin/questions/import', [AdminQuestionController::class, 'showImportForm'])->name('admin.questions.import-form');
     Route::post('admin/questions/import/parse', [AdminQuestionController::class, 'parseImportFile'])->name('admin.questions.import-parse');
+    Route::post('admin/questions/import/stage', [AdminQuestionController::class, 'stageImportPreview'])->name('admin.questions.import-stage');
+    Route::post('admin/questions/import/upload-image', [AdminQuestionController::class, 'uploadImportImage'])->name('admin.questions.import-upload-image');
     Route::post('admin/questions/import/process', [AdminQuestionController::class, 'processImportChunk'])->name('admin.questions.import-process');
     Route::get('admin/questions/import/sample', [AdminQuestionController::class, 'downloadSample'])->name('admin.questions.import-sample');
     Route::get('admin/questions/import/sample-docx-1', [AdminQuestionController::class, 'downloadSampleDocxTemplate1'])->name('admin.questions.import-sample-docx-1');
