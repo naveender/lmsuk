@@ -779,30 +779,36 @@
     /* ==========================================================================
        ENTERPRISE MODALS (COMPARE COHORTS, SHARE WITH TEACHERS, QUESTION DETAIL)
        ========================================================================== */
-    .ent-modal-dialog-xl {
-        max-width: min(1020px, calc(100vw - 24px));
+    @media (min-width: 576px) {
+        #compareCohortsModal .modal-dialog.modal-xl {
+            width: calc(100% - 24px);
+            max-width: 1140px;
+            margin: 1.75rem auto;
+        }
+
+        #shareTeachersModal .modal-dialog.modal-lg {
+            width: calc(100% - 24px);
+            max-width: 800px;
+            margin: 1.75rem auto;
+        }
     }
 
-    .ent-modal-dialog-lg {
-        max-width: min(740px, calc(100vw - 24px));
-    }
-
-    .ent-modal-dialog-md {
-        max-width: min(580px, calc(100vw - 24px));
-    }
-
-    .ent-modal-content {
+    #compareCohortsModal .modal-content,
+    #shareTeachersModal .modal-content,
+    #questionDetailModal .modal-content {
         border: 1px solid #dbe3ef;
-        border-radius: 18px !important;
+        border-radius: 16px;
         overflow: hidden;
         box-shadow: 0 28px 65px -15px rgba(2, 6, 23, 0.35), 0 0 0 1px rgba(15, 23, 42, 0.04);
         background: #ffffff;
     }
 
-    .dark-layout .ent-modal-content {
-        background: #0f172a;
-        border-color: #26334d;
-        box-shadow: 0 28px 65px -15px rgba(0, 0, 0, 0.7);
+    body.dark-layout #compareCohortsModal .modal-content,
+    body.dark-layout #shareTeachersModal .modal-content,
+    body.dark-layout #questionDetailModal .modal-content {
+        background: #0f172a !important;
+        border: 1px solid #26334d !important;
+        box-shadow: 0 28px 65px -15px rgba(0, 0, 0, 0.7) !important;
     }
 
     .ent-modal-header {
@@ -1848,7 +1854,7 @@
 
 <!-- Enterprise Compare Cohorts Modal -->
 <div class="modal fade" id="compareCohortsModal" tabindex="-1" role="dialog" aria-labelledby="compareModalTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered ent-modal-dialog-xl" role="document">
+    <div class="modal-dialog modal-dialog-centered modal-xl" role="document">
         <div class="modal-content ent-modal-content">
             <div class="ent-modal-header">
                 <div class="ent-modal-header-left">
@@ -1914,7 +1920,7 @@
 
 <!-- Enterprise Share with Teachers Modal -->
 <div class="modal fade" id="shareTeachersModal" tabindex="-1" role="dialog" aria-labelledby="shareModalTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered ent-modal-dialog-lg" role="document">
+    <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
         <div class="modal-content ent-modal-content">
             <div class="ent-modal-header">
                 <div class="ent-modal-header-left">
@@ -2046,7 +2052,7 @@
 
 <!-- Question Cohort Breakdown Modal -->
 <div class="modal fade" id="questionDetailModal" tabindex="-1" role="dialog" aria-labelledby="qdetail-modal-title" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered ent-modal-dialog-md" role="document">
+    <div class="modal-dialog modal-dialog-centered" role="document">
         <div class="modal-content ent-modal-content">
             <div class="ent-modal-header">
                 <div class="ent-modal-header-left">
